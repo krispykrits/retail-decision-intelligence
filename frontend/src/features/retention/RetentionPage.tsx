@@ -13,7 +13,7 @@ import { isAvailable, statusLabels } from '../customer-value/valueDisplay'
 import { ValueFilters } from '../customer-value/ValueFilters'
 import { ValueError } from '../customer-value/ValueRequestState'
 import { ValuePageSkeleton } from '../customer-value/ValuePageSkeleton'
-import { useValueRequest } from '../customer-value/useValueRequest'
+import { useRequest } from '../../api/useRequest'
 import { valueAnalysisGrid } from '../customer-value/valueLayout'
 import { atRisk, engagementGroups, percent } from './engagement'
 import { EngagementSegments, EngagementTrend } from './RetentionCharts'
@@ -94,9 +94,13 @@ function ChurnOutlook({ data }: { data: RetentionOverview }) {
         icon="/forecast"
         className="relative"
       >
-        The forecast estimates the chance of no purchase over the next {evidence.horizon_days} days
-        among eligible households.
+        Use this forecast to decide which households to review for retention outreach.
       </PanelHeading>
+      <p className="mt-2 text-sm text-muted">
+        The risk score estimates the chance that a household makes no recorded purchase in the next{' '}
+        {evidence.horizon_days} days. Review shopping history before contacting households with
+        higher scores.
+      </p>
       {available ? (
         <>
           <p className="mt-2 text-sm text-muted">
@@ -238,7 +242,7 @@ export function RetentionPage() {
     return { ...readCohort(search), segment }
   }, [filterKey])
   const load = useCallback((signal: AbortSignal) => getRetention(cohort, signal), [cohort])
-  const { result, previousData, retry } = useValueRequest(load)
+  const { result, previousData, retry } = useRequest(load)
   const data = result ? result.data : previousData
   const updating = !result && Boolean(data)
 

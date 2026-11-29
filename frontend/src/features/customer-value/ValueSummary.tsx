@@ -53,7 +53,9 @@ export function ValueOverview({ summary }: { summary: ModelSummary }) {
         next.
       </PanelHeading>
       <p className="mt-1.5 text-sm text-muted">
-        See what households spent and what they are expected to spend over the next 90 days.
+        The forecast estimates what each household may spend after returns over the next{' '}
+        {summary.evidence.horizon_days} days. Use it to prioritize households for outreach or
+        offers.
       </p>
       {recent && (
         <p className="mt-1 text-xs text-muted">
