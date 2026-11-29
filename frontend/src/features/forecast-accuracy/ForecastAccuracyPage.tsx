@@ -6,12 +6,7 @@ import {
   type AccuracyScope,
 } from '../../api/forecastAccuracy'
 import { useRequest } from '../../api/useRequest'
-import {
-  customerIntelligencePath,
-  forecastEvidencePath,
-  forecastStudioPath,
-  retentionPath,
-} from '../../app/workspaces'
+import { forecastEvidencePath, forecastStudioPath } from '../../app/workspaces'
 import { Panel } from '../../components/Panel'
 import { Skeleton } from '../../components/Skeleton'
 import { Icon } from '../../components/WorkspaceIcon'
@@ -36,7 +31,7 @@ function StudioHeader() {
     <>
       <WorkspaceHeader path={forecastStudioPath} />
       <nav
-        aria-label="Forecast Studio sections"
+        aria-label="Demand Forecasts sections"
         className="flex gap-1 overflow-x-auto border-b border-line"
       >
         {sections.map(({ label, path }) =>
@@ -261,11 +256,6 @@ export function ForecastAccuracyPage() {
   return (
     <div className="space-y-4">
       <StudioHeader />
-      <p className="text-sm text-muted">
-        Check how closely commodity forecasts matched weekly unit demand. For household predictions,
-        see <Link to={customerIntelligencePath}>Customer Value (CLV)</Link> or{' '}
-        <Link to={retentionPath}>Retention &amp; Churn</Link>.
-      </p>
       {filters && (
         <AccuracyFilters
           key={JSON.stringify([search.toString(), filters.commodity, filters.region])}

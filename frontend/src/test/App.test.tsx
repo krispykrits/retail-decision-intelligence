@@ -95,7 +95,7 @@ const expectedRoutes = [
   ['/customers', 'Customer Intelligence'],
   ['/merchandise', 'Merchandise Intelligence'],
   ['/baskets', 'Basket Explorer'],
-  ['/forecast', 'Forecast Studio'],
+  ['/forecast', 'Demand Forecasts'],
   ['/households', 'Household 360'],
   ['/data', 'Data Operations'],
 ] as const
@@ -157,7 +157,7 @@ describe('workspace shell', () => {
     )
     expect(await screen.findByText('103 / 103')).toBeVisible()
     expect(screen.getByRole('group', { name: 'Recorded demand by week' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Customer Value (CLV)' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Demand Forecasts' })).toBeVisible()
     expect(screen.getAllByText('Not checked')).toHaveLength(4)
     await user.selectOptions(screen.getByLabelText('How far ahead'), '2')
     await user.selectOptions(screen.getByLabelText('Accuracy check'), check.id)

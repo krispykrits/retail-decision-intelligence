@@ -94,9 +94,13 @@ function ChurnOutlook({ data }: { data: RetentionOverview }) {
         icon="/forecast"
         className="relative"
       >
-        The forecast estimates the chance of no purchase over the next {evidence.horizon_days} days
-        among eligible households.
+        Use this forecast to decide which households to review for retention outreach.
       </PanelHeading>
+      <p className="mt-2 text-sm text-muted">
+        The risk score estimates the chance that a household makes no recorded purchase in the next{' '}
+        {evidence.horizon_days} days. Review shopping history before contacting households with
+        higher scores.
+      </p>
       {available ? (
         <>
           <p className="mt-2 text-sm text-muted">

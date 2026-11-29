@@ -30,8 +30,8 @@ export const workspaces = [
   },
   {
     path: forecastStudioPath,
-    title: 'Forecast Studio',
-    description: 'See how closely forecasts matched actual demand.',
+    title: 'Demand Forecasts',
+    description: 'Compare weekly commodity forecasts with recorded demand.',
   },
   {
     path: household360Path,
