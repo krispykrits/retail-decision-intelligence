@@ -1,5 +1,5 @@
 import { render as renderView, screen, within } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { StrictMode, type ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -8,6 +8,14 @@ import { TrendChart } from '../components/TrendChart'
 import { SessionContext } from '../auth/session'
 import { getDashboard, getDashboardTrend, type Dashboard } from '../api/dashboard'
 import { getForecastAccuracy, type AccuracyOverview } from '../api/forecastAccuracy'
+import {
+  getChooserSummary,
+  getHousehold,
+  getHouseholdChoices,
+  getPurchaseRows,
+  getPurchaseSummary,
+  type HouseholdProfile,
+} from '../api/households'
 import { getRetention } from '../api/retention'
 import { getDatasets, getImportHistory, uploadCsv, type ImportResult } from '../api/imports'
 
@@ -62,6 +70,60 @@ const accuracy: AccuracyOverview = {
 }
 vi.mocked(getForecastAccuracy).mockResolvedValue(accuracy)
 
+vi.mock('../api/households', () => ({
+  getHousehold: vi.fn(),
+  getPurchaseRows: vi.fn(),
+  getPurchaseSummary: vi.fn(),
+  getHouseholdChoices: vi.fn(),
+  getChooserSummary: vi.fn(),
+}))
+
+const household: HouseholdProfile = {
+  household_id: '0010',
+  loyalty_flag: 'Y',
+  age_range: 'Unknown',
+  marital_status: 'Unknown',
+  income_range: 'Unknown',
+  homeowner: 'Unknown',
+  household_composition: 'Unknown',
+  household_size: 'Unknown',
+  children: 'Unknown',
+  counts: {
+    result_count: 11,
+    basket_count: 2,
+    net_spend: '12.3400',
+    net_units: 5,
+    first_purchase_date: '2018-08-25',
+    last_purchase_date: '2018-12-31',
+  },
+}
+vi.mocked(getHousehold).mockResolvedValue({ profile: household })
+vi.mocked(getPurchaseSummary).mockResolvedValue({
+  household_id: household.household_id,
+  counts: household.counts,
+})
+vi.mocked(getPurchaseRows).mockImplementation(async (_id, filters) => ({
+  household_id: household.household_id,
+  rows: [
+    {
+      line_id: filters.page ?? 1,
+      household_id: '0010',
+      basket_id: filters.page === 2 ? '00000002' : '00000001',
+      purchase_date: '2018-08-25',
+      product_id: '00000001',
+      department: 'FOOD',
+      commodity: 'PRODUCE',
+      brand_type: 'PRIVATE',
+      natural_organic_flag: 'N',
+      store_region: 'EAST',
+      spend: '-0.5900',
+      units: -1,
+      week_number: 34,
+      year: 2018,
+    },
+  ],
+}))
+
 vi.mock('../api/imports', () => ({
   getDatasets: vi.fn().mockResolvedValue([]),
   getImportHistory: vi.fn().mockResolvedValue([]),
@@ -101,6 +163,155 @@ const expectedRoutes = [
 ] as const
 
 describe('workspace shell', () => {
+  it('loads household 10, applies the date preset and pages through the joined rows', async () => {
+    const user = userEvent.setup()
+    render(
+      <StrictMode>
+        <MemoryRouter initialEntries={['/households']}>
+          <App />
+        </MemoryRouter>
+      </StrictMode>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Household 0010' })).toBeVisible()
+    expect(await screen.findByText('-$0.59')).toBeVisible()
+    expect(vi.mocked(getPurchaseRows).mock.calls.filter(([id]) => id === '10')).toHaveLength(1)
+    const initialRowsCalls = vi.mocked(getPurchaseRows).mock.calls.length
+    await user.click(screen.getByRole('button', { name: 'Apply filters' }))
+    expect(getPurchaseRows).toHaveBeenCalledTimes(initialRowsCalls)
+
+    expect(getPurchaseRows).toHaveBeenLastCalledWith(
+      '10',
+      expect.objectContaining({ page: 1, preset: undefined }),
+      expect.any(AbortSignal),
+    )
+
+    await user.selectOptions(screen.getByLabelText('Date selection'), 'preset')
+    await user.selectOptions(screen.getByLabelText('Region'), 'EAST')
+    expect(screen.getByLabelText('Preset year')).toHaveValue(2018)
+    await user.click(screen.getByRole('button', { name: 'Apply filters' }))
+    await screen.findByText('-$0.59')
+    const scope = { preset: 'aug_dec_last_seven_days', region: 'EAST', year: 2018 }
+    expect(getPurchaseRows).toHaveBeenLastCalledWith(
+      '10',
+      expect.objectContaining({ ...scope, page: 1 }),
+      expect.any(AbortSignal),
+    )
+
+    const summaryCalls = vi.mocked(getPurchaseSummary).mock.calls.length
+    const grid = screen.getByRole('region', { name: 'Purchase record rows' })
+    expect(
+      within(grid).queryByRole('columnheader', { name: 'Household ID' }),
+    ).not.toBeInTheDocument()
+    const originalPage = vi.mocked(getPurchaseRows).getMockImplementation()!
+    let resolvePage!: () => void
+    vi.mocked(getPurchaseRows).mockImplementationOnce(async (id, filters, signal) => {
+      const data = await originalPage(id, filters, signal)
+      return new Promise((resolve) => {
+        resolvePage = () => resolve(data)
+      })
+    })
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(grid).toHaveAttribute('aria-busy', 'true')
+    expect(within(grid).getByText('-$0.59')).toBeVisible()
+    resolvePage()
+    expect(await within(grid).findByText('00000002')).toBeVisible()
+    expect(getPurchaseRows).toHaveBeenLastCalledWith(
+      '10',
+      expect.objectContaining({ ...scope, page: 2 }),
+      expect.any(AbortSignal),
+    )
+    expect(getPurchaseSummary).toHaveBeenCalledTimes(summaryCalls)
+
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: {
+        configurable: true,
+        value(this: HTMLDialogElement) {
+          this.open = true
+        },
+      },
+      close: {
+        configurable: true,
+        value(this: HTMLDialogElement) {
+          this.open = false
+        },
+      },
+    })
+    vi.mocked(getChooserSummary).mockResolvedValue({
+      result_count: 6,
+      with_purchases: 6,
+      without_purchases: 1,
+      options: { age_range: [], income_range: [], household_size: [] },
+    })
+    vi.mocked(getHouseholdChoices).mockImplementation(async ({ direction }) => ({
+      choices: {
+        rows: (direction === 'desc' ? ['0030', '0020'] : ['0020', '0030']).map((id) => ({
+          household_id: id,
+          loyalty_flag: 'Y' as const,
+          last_purchase: null,
+          net_spend: '0',
+          basket_count: 0,
+        })),
+      },
+    }))
+    const beforeOpening = vi.mocked(getHouseholdChoices).mock.calls.length
+    await user.click(screen.getByRole('button', { name: 'Change household' }))
+    let drawer = within(await screen.findByRole('dialog', { name: 'Choose a household' }))
+    await drawer.findByRole('radio', { name: '0020' })
+    expect(getHouseholdChoices).toHaveBeenCalledTimes(beforeOpening + 1)
+    const rowCalls = vi.mocked(getHouseholdChoices).mock.calls.length
+    const statsCalls = vi.mocked(getChooserSummary).mock.calls.length
+    await user.click(drawer.getByRole('button', { name: 'Apply filters' }))
+    await user.click(drawer.getByRole('button', { name: 'Clear' }))
+    expect(getHouseholdChoices).toHaveBeenCalledTimes(rowCalls)
+    expect(getChooserSummary).toHaveBeenCalledTimes(statsCalls)
+
+    const idSort = drawer.getByRole('button', { name: 'Household ID' })
+    await user.click(idSort)
+    expect(drawer.getAllByRole('radio')[0]).toHaveAccessibleName('0030')
+    expect(drawer.getByRole('columnheader', { name: 'Household ID' })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    )
+    expect(getHouseholdChoices).toHaveBeenLastCalledWith(
+      expect.objectContaining({ direction: 'desc' }),
+      expect.any(AbortSignal),
+    )
+    await user.click(idSort)
+    expect(drawer.getAllByRole('radio')[0]).toHaveAccessibleName('0020')
+    expect(drawer.getByRole('columnheader', { name: 'Household ID' })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
+    expect(getChooserSummary).toHaveBeenCalledTimes(statsCalls)
+    await user.click(await drawer.findByRole('radio', { name: '0020' }))
+    await user.click(drawer.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Household 0010' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Change household' }))
+    drawer = within(await screen.findByRole('dialog', { name: 'Choose a household' }))
+    await drawer.findByText('6 households with purchases')
+    const chooserSummaryCalls = vi.mocked(getChooserSummary).mock.calls.length
+    await user.click(drawer.getByRole('button', { name: 'Next' }))
+    expect(getHouseholdChoices).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ...scope, page: 2 }),
+      expect.any(AbortSignal),
+    )
+    expect(getChooserSummary).toHaveBeenCalledTimes(chooserSummaryCalls)
+
+    vi.mocked(getHousehold).mockResolvedValueOnce({
+      profile: { ...household, household_id: '0020' },
+    })
+    await user.click(await drawer.findByRole('radio', { name: '0020' }))
+    await user.click(drawer.getByRole('button', { name: 'Open household' }))
+    expect(await screen.findByRole('heading', { name: 'Household 0020' })).toBeVisible()
+    expect(getPurchaseRows).toHaveBeenLastCalledWith(
+      '0020',
+      expect.objectContaining({ ...scope, page: 1 }),
+      expect.any(AbortSignal),
+    )
+  })
+
   it('shows purchase coverage and displays scores only after a completed check is selected', async () => {
     const user = userEvent.setup()
     const check = {

@@ -9,6 +9,7 @@ import {
   forecastEvidencePath,
   forecastStudioPath,
   household360Path,
+  householdPurchaseHistoryPath,
   retentionPath,
   workspaces,
   type Workspace,
@@ -25,6 +26,7 @@ import {
   ForecastAccuracyPage,
   ForecastEvidencePage,
 } from '../features/forecast-accuracy/ForecastAccuracyPage'
+import { PurchaseHistoryPage } from '../features/households/PurchaseHistoryPage'
 import { HouseholdValuePage } from '../features/customer-value/HouseholdValuePage'
 
 const workspacePages: Partial<Record<Workspace['path'], typeof CommandCenterPage>> = {
@@ -32,6 +34,7 @@ const workspacePages: Partial<Record<Workspace['path'], typeof CommandCenterPage
   [dataOperationsPath]: DataOperationsPage,
   [forecastStudioPath]: ForecastAccuracyPage,
   [customerIntelligencePath]: CustomerValuePage,
+  [household360Path]: PurchaseHistoryPage,
 }
 
 export function App() {
@@ -57,6 +60,7 @@ export function App() {
           />
           <Route path={forecastEvidencePath} element={<ForecastEvidencePage />} />
           <Route path={retentionPath} element={<RetentionPage />} />
+          <Route path={householdPurchaseHistoryPath} element={<PurchaseHistoryPage />} />
           <Route path={`${household360Path}/:householdId`} element={<HouseholdEngagementPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

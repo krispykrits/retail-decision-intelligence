@@ -11,6 +11,7 @@ it('ignores a superseded response even when the loader resolves after cancellati
   const onError = vi.fn()
   const loadFirst = vi.fn<(signal: AbortSignal) => Promise<string>>(() => first)
   const cancelFirst = abortableRequest(loadFirst, onSuccess, onError)
+  await Promise.resolve()
 
   cancelFirst()
   abortableRequest(() => second, onSuccess, onError)

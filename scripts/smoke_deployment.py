@@ -40,6 +40,7 @@ def check_deployment(base_url: str, *, security: bool = False) -> None:
         "/forecast/evidence",
         "/households",
         "/households/001994",
+        "/households/0010/purchases",
         "/data",
     ]:
         request = Request(f"{base_url}{path}", headers={"Accept": "text/html"})
@@ -51,8 +52,12 @@ def check_deployment(base_url: str, *, security: bool = False) -> None:
     with urlopen(f"{base_url}{scripts[0]}", timeout=REQUEST_TIMEOUT_SECONDS) as response:
         assert "javascript" in response.headers["Content-Type"]
     analyst_endpoints = (
+        f"{API_PREFIX}/households",
+        f"{API_PREFIX}/households/summary",
         f"{API_PREFIX}/households/{{id}}",
         f"{API_PREFIX}/households/{{id}}/transactions",
+        f"{API_PREFIX}/households/{{id}}/transactions/summary",
+        f"{API_PREFIX}/households/{{id}}/transactions/rows",
         f"{API_PREFIX}/forecasts/accuracy",
         f"{API_PREFIX}/customers/churn/engagement",
         f"{API_PREFIX}/customers/clv/summary",

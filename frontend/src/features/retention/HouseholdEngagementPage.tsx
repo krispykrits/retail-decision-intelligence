@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { getRetention, type RetentionHousehold } from '../../api/retention'
-import { household360Path, retentionPath } from '../../app/workspaces'
+import { household360Path, householdPurchasePath, retentionPath } from '../../app/workspaces'
 import { Panel, PanelHeading } from '../../components/Panel'
 import { WorkspaceHeader } from '../../components/layout/WorkspaceHeader'
 import { dateLabel, moneyLabel, numberLabel } from '../../lib/format'
@@ -47,6 +47,12 @@ export function HouseholdEngagementPage() {
       {row && (
         <Panel aria-labelledby="household-engagement">
           <HouseholdEngagementDetails row={row} asOf={asOf} horizon={horizon} />
+          <Link
+            to={householdPurchasePath(row.household_id)}
+            className="mt-3 inline-block text-sm font-semibold"
+          >
+            View purchase history
+          </Link>
         </Panel>
       )}
     </div>

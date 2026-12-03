@@ -799,7 +799,57 @@ def test_household_purchase_history_preserves_keys_orders_duplicates_and_filters
     assert {row["purchase_date"] for row in result["rows"]} == expected_dates
     central = client.get(path, params={**preset, "region": "CENTRAL", "end": "2018-08-25"})
     assert central.json()["counts"]["result_count"] == 2
+    assert central.json()["counts"]["net_spend"] == "-1.1800"
+    assert central.json()["counts"]["net_units"] == -2
     assert client.get(path, params={**preset, "year": 2019}).json()["counts"]["result_count"] == 1
     assert client.get(path, params={"preset": preset["preset"]}).status_code == 422
     assert client.get(path, params={"start": "2019-01-01", "end": "2018-01-01"}).status_code == 422
     assert client.get(path, params={"sort": "spend"}).status_code == 422
+
+    filters = {**preset, "region": "CENTRAL"}
+    summary = client.get(f"{path}/summary", params=filters).json()
+    rows = client.get(f"{path}/rows", params={**filters, "page_size": 1, "page": 2}).json()
+    assert summary["counts"] == central.json()["counts"]
+    assert rows["rows"] == central.json()["rows"][1:]
+    assert set(rows) == {"household_id", "rows"}
+    assert set(summary) == {"household_id", "counts"}
+    assert "source" not in profile.json()
+
+    assert guest.get(base).status_code == 401
+    assert guest.get(f"{base}/summary").status_code == 401
+    chooser_summary = client.get(f"{base}/summary", params={"region": "EAST"}).json()
+    assert chooser_summary["with_purchases"] == 1
+    assert chooser_summary["without_purchases"] == 3
+    assert chooser_summary["options"]["age_range"] == ["Unknown"]
+    chooser = client.get(
+        base,
+        params={"region": "EAST", "activity": "all", "sort": "last_purchase", "page_size": 1},
+    ).json()
+    assert chooser["rows"][0]["household_id"] == "0010"
+    assert set(chooser) == {"rows"}
+    assert "source" not in chooser_summary
+    inactive = client.get(
+        base, params={"activity": "without_purchases", "id": "20", "age_range": "Unknown"}
+    ).json()
+    assert inactive["rows"][0]["household_id"] == "0020"
+    assert inactive["rows"][0]["last_purchase"] is None
+    assert not client.get(base, params={"min_spend": "1000"}).json()["rows"]
+
+    order_statements = []
+
+    @event.listens_for(client.app.state.database, "before_cursor_execute")
+    def read_order(_db, _cursor, sql, _parameters, _context, _executemany):
+        if "household_candidates" in sql and "ORDER BY " in sql:
+            order_statements.append(sql.split("ORDER BY ", 1)[1].splitlines()[0])
+
+    for direction in ("asc", "desc"):
+        response = client.get(
+            base, params={"activity": "all", "sort": "household_id", "direction": direction}
+        )
+        assert response.status_code == 200
+        assert [row["household_id"] for row in response.json()["rows"]] == sorted(
+            [key.decode() for key in profiles], reverse=direction == "desc"
+        )
+    # SQL Server rejects repeating the primary sort column as its own tiebreaker.
+    assert len(order_statements) == 2
+    assert all(order.count("household_id") == 1 for order in order_statements)

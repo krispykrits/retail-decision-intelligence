@@ -4,12 +4,20 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 
 from retail_api.accounts.schemas import ErrorResponse
+from retail_api.households.chooser import browse, summarize
 from retail_api.households.queries import AmbiguousHousehold, HouseholdNotFound, HouseholdReads
 from retail_api.households.schemas import (
     ASSIGNMENT_DEFAULT_ID,
+    ChooserCriteria,
+    ChooserFilters,
+    ChooserSummary,
     HistoryFilters,
+    HouseholdChoices,
     HouseholdProfile,
     PurchaseHistory,
+    PurchaseRows,
+    PurchaseScope,
+    PurchaseSummary,
 )
 
 router = APIRouter(
@@ -56,6 +64,34 @@ def read_households(request: Request, response: Response) -> Iterator[HouseholdR
 
 
 Households = Annotated[HouseholdReads, Depends(read_households, scope="function")]
+
+
+@router.get("", summary="Browse households with observed purchase metrics")
+def household_choices(
+    households: Households, filters: Annotated[ChooserFilters, Query()]
+) -> HouseholdChoices:
+    return browse(households, filters)
+
+
+@router.get("/summary", summary="Count chooser matches and list demographic filter options")
+def chooser_summary(
+    households: Households, filters: Annotated[ChooserCriteria, Query()]
+) -> ChooserSummary:
+    return summarize(households, filters)
+
+
+@router.get("/{id}/transactions/summary", summary="Read purchase totals for all matching lines")
+def purchase_summary(
+    id: HouseholdID, households: Households, filters: Annotated[PurchaseScope, Query()]
+) -> PurchaseSummary:
+    return households.summary(id, filters)
+
+
+@router.get("/{id}/transactions/rows", summary="Page through joined purchase rows")
+def purchase_rows(
+    id: HouseholdID, households: Households, filters: Annotated[HistoryFilters, Query()]
+) -> PurchaseRows:
+    return households.page(id, filters)
 
 
 @router.get("/{id}", summary="Read a household’s imported demographics and purchase counts")
