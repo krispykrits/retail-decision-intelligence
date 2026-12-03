@@ -834,3 +834,22 @@ def test_household_purchase_history_preserves_keys_orders_duplicates_and_filters
     assert inactive["rows"][0]["household_id"] == "0020"
     assert inactive["rows"][0]["last_purchase"] is None
     assert not client.get(base, params={"min_spend": "1000"}).json()["rows"]
+
+    order_statements = []
+
+    @event.listens_for(client.app.state.database, "before_cursor_execute")
+    def read_order(_db, _cursor, sql, _parameters, _context, _executemany):
+        if "household_candidates" in sql and "ORDER BY " in sql:
+            order_statements.append(sql.split("ORDER BY ", 1)[1].splitlines()[0])
+
+    for direction in ("asc", "desc"):
+        response = client.get(
+            base, params={"activity": "all", "sort": "household_id", "direction": direction}
+        )
+        assert response.status_code == 200
+        assert [row["household_id"] for row in response.json()["rows"]] == sorted(
+            [key.decode() for key in profiles], reverse=direction == "desc"
+        )
+    # SQL Server rejects repeating the primary sort column as its own tiebreaker.
+    assert len(order_statements) == 2
+    assert all(order.count("household_id") == 1 for order in order_statements)

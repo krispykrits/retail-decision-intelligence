@@ -25,6 +25,15 @@ const initial = {
   page: 1,
   page_size: 5,
 } as const
+type ChooserPaging = Pick<ChooserFilters, 'sort' | 'direction' | 'page' | 'page_size'>
+
+function sameCriteria(current: ChooserCriteria, next: ChooserCriteria) {
+  const fields = new Set([...Object.keys(current), ...Object.keys(next)]) as Set<
+    keyof ChooserCriteria
+  >
+  return [...fields].every((field) => current[field] === next[field])
+}
+
 const columns = {
   household_id: 'Household ID',
   loyalty_flag: 'Loyalty',
@@ -65,9 +74,9 @@ export function HouseholdChooser({
   open: (id: string) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [criteria, setCriteria] = useState<ChooserCriteria>({ activity: defaultActivity })
-  const [paging, setPaging] =
-    useState<Pick<ChooserFilters, 'sort' | 'direction' | 'page' | 'page_size'>>(initial)
+  const [criteria, setCriteria] = useState<ChooserCriteria>({})
+  const [activity, setActivity] = useState<NonNullable<ChooserFilters['activity']>>(defaultActivity)
+  const [paging, setPaging] = useState<ChooserPaging>(initial)
   const [formVersion, setFormVersion] = useState(0)
   const [picked, setPicked] = useState<string>()
   const [validation, setValidation] = useState('')
@@ -84,19 +93,42 @@ export function HouseholdChooser({
     [scope, criteria],
   )
   const loadRows = useCallback(
-    (signal: AbortSignal) => getHouseholdChoices({ ...scope, ...criteria, ...paging }, signal),
-    [scope, criteria, paging],
+    async (signal: AbortSignal) => ({
+      ...(await getHouseholdChoices({ ...scope, ...criteria, ...paging, activity }, signal)),
+      criteria,
+      activity,
+      paging,
+      scope,
+    }),
+    [scope, criteria, paging, activity],
   )
   const stats = useRequest(loadSummary)
   const grid = useRequest(loadRows)
   const choices = grid.result?.data?.choices
-  const visibleRows = choices ?? grid.previousData?.choices
+  const previous = grid.previousData
+  const displayed =
+    grid.result?.data ??
+    (grid.result === undefined &&
+    previous?.criteria === criteria &&
+    previous.activity === activity &&
+    previous.scope === scope
+      ? previous
+      : undefined)
+  const visibleRows = displayed?.choices
+  const displayedPaging = displayed?.paging
   const summary = stats.result?.data
   const visibleSummary = summary ?? stats.previousData
   const options = visibleSummary?.options
   const busy = !grid.result
   const page = paging.page ?? initial.page
-  const count = summary?.result_count ?? 0
+  const withPurchases = summary?.with_purchases ?? 0
+  const withoutPurchases = summary?.without_purchases ?? 0
+  const count =
+    activity === 'all'
+      ? withPurchases + withoutPurchases
+      : activity === 'without_purchases'
+        ? withoutPurchases
+        : withPurchases
   const lastPage = Math.max(1, Math.ceil(count / initial.page_size))
 
   function apply(event: FormEvent<HTMLFormElement>) {
@@ -110,16 +142,20 @@ export function HouseholdChooser({
     }
     setValidation('')
     const loyalty = read('loyalty')
-    setCriteria({
+    const nextActivity = form.get('activity') as typeof activity
+    const next: ChooserCriteria = {
       id,
-      activity: form.get('activity') as ChooserFilters['activity'],
       loyalty: loyalty === 'Y' || loyalty === 'N' ? loyalty : undefined,
       min_spend: read('min_spend'),
       min_baskets: read('min_baskets') ? Number(read('min_baskets')) : undefined,
       purchased_since: read('purchased_since'),
       ...Object.fromEntries(demographicKeys.map((key) => [key, read(key)])),
-    })
-    setPaging((previous) => ({ ...previous, page: 1 }))
+    }
+    const criteriaChanged = !sameCriteria(criteria, next)
+    if (!criteriaChanged && activity === nextActivity) return
+    if (criteriaChanged) setCriteria(next)
+    setActivity(nextActivity)
+    if (page !== 1) setPaging((previous) => ({ ...previous, page: 1 }))
   }
 
   return (
@@ -185,12 +221,7 @@ export function HouseholdChooser({
             </label>
             <label className={label}>
               Activity
-              <select
-                className={input}
-                name="activity"
-                key={criteria.activity}
-                defaultValue={criteria.activity ?? defaultActivity}
-              >
+              <select className={input} name="activity" key={activity} defaultValue={activity}>
                 <option value="with_purchases">With purchases</option>
                 <option value="without_purchases">Without purchases</option>
                 <option value="all">All households</option>
@@ -260,8 +291,15 @@ export function HouseholdChooser({
                 type="button"
                 className={secondary}
                 onClick={() => {
-                  setCriteria({ activity: defaultActivity })
-                  setPaging(initial)
+                  if (!sameCriteria(criteria, {})) setCriteria({})
+                  setActivity(defaultActivity)
+                  if (
+                    paging.sort !== initial.sort ||
+                    paging.direction !== initial.direction ||
+                    page !== 1
+                  ) {
+                    setPaging(initial)
+                  }
                   setFormVersion((value) => value + 1)
                   setValidation('')
                 }}
@@ -294,6 +332,7 @@ export function HouseholdChooser({
                 <button
                   type="button"
                   className="whitespace-nowrap hover:text-link"
+                  disabled={busy}
                   onClick={() => {
                     setPaging((previous) => ({
                       ...previous,
@@ -305,16 +344,22 @@ export function HouseholdChooser({
                   }}
                 >
                   {title}{' '}
-                  {paging.sort === key && (
-                    <span aria-hidden="true">{paging.direction === 'desc' ? '↓' : '↑'}</span>
+                  {displayedPaging?.sort === key && (
+                    <span aria-hidden="true">
+                      {displayedPaging.direction === 'desc' ? '↓' : '↑'}
+                    </span>
                   )}
                 </button>,
               ]),
             )}
-            sort={{
-              column: paging.sort ?? initial.sort,
-              direction: paging.direction === 'desc' ? 'descending' : 'ascending',
-            }}
+            sort={
+              displayedPaging?.sort
+                ? {
+                    column: displayedPaging.sort,
+                    direction: displayedPaging.direction === 'desc' ? 'descending' : 'ascending',
+                  }
+                : undefined
+            }
             busy={busy}
             viewportLabel="Household results"
             viewportClassName="min-h-62"
@@ -369,7 +414,8 @@ export function HouseholdChooser({
               {busy
                 ? 'Loading households…'
                 : choices &&
-                  (count
+                  summary &&
+                  (choices.rows.length
                     ? `${numberLabel((page - 1) * initial.page_size + 1)}–${numberLabel((page - 1) * initial.page_size + choices.rows.length)} of ${numberLabel(count)}`
                     : '0 households')}
             </p>
@@ -393,12 +439,12 @@ export function HouseholdChooser({
               </button>
             </div>
           </div>
-          {criteria.activity === 'with_purchases' && summary && summary.without_purchases > 0 && (
+          {activity === 'with_purchases' && summary && summary.without_purchases > 0 && (
             <button
               type="button"
               className="text-sm font-semibold text-link underline"
               onClick={() => {
-                setCriteria({ ...criteria, activity: 'all' })
+                setActivity('all')
                 setPaging({ ...paging, page: 1 })
               }}
             >

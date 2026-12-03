@@ -1,5 +1,5 @@
 import { render as renderView, screen, within } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { StrictMode, type ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
@@ -166,13 +166,20 @@ describe('workspace shell', () => {
   it('loads household 10, applies the date preset and pages through the joined rows', async () => {
     const user = userEvent.setup()
     render(
-      <MemoryRouter initialEntries={['/households']}>
-        <App />
-      </MemoryRouter>,
+      <StrictMode>
+        <MemoryRouter initialEntries={['/households']}>
+          <App />
+        </MemoryRouter>
+      </StrictMode>,
     )
 
     expect(await screen.findByRole('heading', { name: 'Household 0010' })).toBeVisible()
     expect(await screen.findByText('-$0.59')).toBeVisible()
+    expect(vi.mocked(getPurchaseRows).mock.calls.filter(([id]) => id === '10')).toHaveLength(1)
+    const initialRowsCalls = vi.mocked(getPurchaseRows).mock.calls.length
+    await user.click(screen.getByRole('button', { name: 'Apply filters' }))
+    expect(getPurchaseRows).toHaveBeenCalledTimes(initialRowsCalls)
+
     expect(getPurchaseRows).toHaveBeenLastCalledWith(
       '10',
       expect.objectContaining({ page: 1, preset: undefined }),
@@ -193,6 +200,9 @@ describe('workspace shell', () => {
 
     const summaryCalls = vi.mocked(getPurchaseSummary).mock.calls.length
     const grid = screen.getByRole('region', { name: 'Purchase record rows' })
+    expect(
+      within(grid).queryByRole('columnheader', { name: 'Household ID' }),
+    ).not.toBeInTheDocument()
     const originalPage = vi.mocked(getPurchaseRows).getMockImplementation()!
     let resolvePage!: () => void
     vi.mocked(getPurchaseRows).mockImplementationOnce(async (id, filters, signal) => {
@@ -233,21 +243,47 @@ describe('workspace shell', () => {
       without_purchases: 1,
       options: { age_range: [], income_range: [], household_size: [] },
     })
-    vi.mocked(getHouseholdChoices).mockResolvedValue({
+    vi.mocked(getHouseholdChoices).mockImplementation(async ({ direction }) => ({
       choices: {
-        rows: [
-          {
-            household_id: '0020',
-            loyalty_flag: 'Y',
-            last_purchase: null,
-            net_spend: '0',
-            basket_count: 0,
-          },
-        ],
+        rows: (direction === 'desc' ? ['0030', '0020'] : ['0020', '0030']).map((id) => ({
+          household_id: id,
+          loyalty_flag: 'Y' as const,
+          last_purchase: null,
+          net_spend: '0',
+          basket_count: 0,
+        })),
       },
-    })
+    }))
+    const beforeOpening = vi.mocked(getHouseholdChoices).mock.calls.length
     await user.click(screen.getByRole('button', { name: 'Change household' }))
     let drawer = within(await screen.findByRole('dialog', { name: 'Choose a household' }))
+    await drawer.findByRole('radio', { name: '0020' })
+    expect(getHouseholdChoices).toHaveBeenCalledTimes(beforeOpening + 1)
+    const rowCalls = vi.mocked(getHouseholdChoices).mock.calls.length
+    const statsCalls = vi.mocked(getChooserSummary).mock.calls.length
+    await user.click(drawer.getByRole('button', { name: 'Apply filters' }))
+    await user.click(drawer.getByRole('button', { name: 'Clear' }))
+    expect(getHouseholdChoices).toHaveBeenCalledTimes(rowCalls)
+    expect(getChooserSummary).toHaveBeenCalledTimes(statsCalls)
+
+    const idSort = drawer.getByRole('button', { name: 'Household ID', exact: true })
+    await user.click(idSort)
+    expect(drawer.getAllByRole('radio')[0]).toHaveAccessibleName('0030')
+    expect(drawer.getByRole('columnheader', { name: 'Household ID' })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    )
+    expect(getHouseholdChoices).toHaveBeenLastCalledWith(
+      expect.objectContaining({ direction: 'desc' }),
+      expect.any(AbortSignal),
+    )
+    await user.click(idSort)
+    expect(drawer.getAllByRole('radio')[0]).toHaveAccessibleName('0020')
+    expect(drawer.getByRole('columnheader', { name: 'Household ID' })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
+    expect(getChooserSummary).toHaveBeenCalledTimes(statsCalls)
     await user.click(await drawer.findByRole('radio', { name: '0020' }))
     await user.click(drawer.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

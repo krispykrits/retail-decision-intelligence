@@ -94,9 +94,10 @@ def browse(reads: HouseholdReads, filters: ChooserFilters) -> HouseholdChoices:
     c = matching.c
     sort_column = c[filters.sort]
     order: list[sa.ColumnElement[object]] = [
-        sort_column.asc() if filters.direction == "asc" else sort_column.desc(),
-        c.household_id.asc(),
+        sort_column.asc() if filters.direction == "asc" else sort_column.desc()
     ]
+    if filters.sort != "household_id":
+        order.append(c.household_id.asc())
     if filters.sort == "last_purchase":
         order.insert(0, sa.case((c.last_purchase.is_(None), 1), else_=0))
     statement = (

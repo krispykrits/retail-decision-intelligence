@@ -29,7 +29,6 @@ const primary = 'rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white 
 const secondary =
   'rounded-lg border border-field-line px-3 py-2 text-sm font-semibold text-link hover:bg-nav-hover disabled:opacity-50'
 const columns = {
-  household_id: 'Household ID',
   basket_id: 'Basket ID',
   purchase_date: 'Date',
   product_id: 'Product ID',
@@ -284,7 +283,6 @@ function PurchaseRecords({
         {data
           ? data.rows.map((row) => (
               <tr key={row.line_id} className="even:bg-canvas/70">
-                <td className="tabular-nums">{row.household_id}</td>
                 <td className="tabular-nums">{row.basket_id}</td>
                 <td>{dateLabel(row.purchase_date)}</td>
                 <td className="tabular-nums">{row.product_id}</td>
@@ -433,8 +431,11 @@ export function PurchaseHistoryPage() {
     for (const [key, value] of Object.entries(filters)) {
       if (value != null) params.set(key, String(value))
     }
-    if (params.toString() === search.toString()) rowsRequest.retry()
-    else setSearch(params)
+    const current = { ...selectedFilters, page }
+    const next = { ...filters, page: filters.page ?? 1 }
+    if (Object.entries(current).every(([key, value]) => next[key as keyof typeof next] === value))
+      return
+    setSearch(params)
   }
 
   return (
