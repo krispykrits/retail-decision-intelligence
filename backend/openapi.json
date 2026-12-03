@@ -255,6 +255,96 @@
         "title": "Bucket",
         "type": "object"
       },
+      "CalendarSource": {
+        "properties": {
+          "attempted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempted At"
+          },
+          "covered_years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Covered Years",
+            "type": "array"
+          },
+          "download_url": {
+            "title": "Download Url",
+            "type": "string"
+          },
+          "format": {
+            "const": "iCalendar 2.0",
+            "default": "iCalendar 2.0",
+            "title": "Format",
+            "type": "string"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "stale",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "name",
+          "source_url",
+          "download_url",
+          "license",
+          "version",
+          "retrieved_at",
+          "attempted_at",
+          "status",
+          "covered_years"
+        ],
+        "title": "CalendarSource",
+        "type": "object"
+      },
       "CalibrationBin": {
         "properties": {
           "count": {
@@ -444,6 +534,41 @@
         "title": "Cohorts",
         "type": "object"
       },
+      "Comparison": {
+        "properties": {
+          "baseline_daily_average": {
+            "title": "Baseline Daily Average",
+            "type": "string"
+          },
+          "difference": {
+            "title": "Difference",
+            "type": "string"
+          },
+          "observed_daily_average": {
+            "title": "Observed Daily Average",
+            "type": "string"
+          },
+          "percent_difference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent Difference"
+          }
+        },
+        "required": [
+          "observed_daily_average",
+          "baseline_daily_average",
+          "difference",
+          "percent_difference"
+        ],
+        "title": "Comparison",
+        "type": "object"
+      },
       "Contribution": {
         "properties": {
           "change": {
@@ -536,6 +661,37 @@
           "token"
         ],
         "title": "CsrfToken",
+        "type": "object"
+      },
+      "DailyDemand": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "holiday": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holiday"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "value",
+          "holiday"
+        ],
+        "title": "DailyDemand",
         "type": "object"
       },
       "Dashboard": {
@@ -922,6 +1078,102 @@
           "prior_lines"
         ],
         "title": "Evidence",
+        "type": "object"
+      },
+      "ExternalImpact": {
+        "properties": {
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Comparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/HolidayComparison"
+            },
+            "title": "Comparisons",
+            "type": "array"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/DailyDemand"
+            },
+            "title": "Daily",
+            "type": "array"
+          },
+          "from_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Date"
+          },
+          "matched_holidays": {
+            "title": "Matched Holidays",
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/CalendarSource"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "unavailable",
+              "insufficient_data"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "to_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Date"
+          },
+          "uncovered_years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Uncovered Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "source",
+          "from_date",
+          "to_date",
+          "uncovered_years",
+          "comparisons",
+          "comparison",
+          "matched_holidays",
+          "daily",
+          "caveats"
+        ],
+        "title": "ExternalImpact",
         "type": "object"
       },
       "FilterOptions": {
@@ -1340,6 +1592,80 @@
           }
         },
         "title": "HistoryFilters",
+        "type": "object"
+      },
+      "Holiday": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "name"
+        ],
+        "title": "Holiday",
+        "type": "object"
+      },
+      "HolidayComparison": {
+        "properties": {
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Comparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "holiday": {
+            "$ref": "#/components/schemas/Holiday"
+          },
+          "matched_days": {
+            "items": {
+              "$ref": "#/components/schemas/MatchedDay"
+            },
+            "title": "Matched Days",
+            "type": "array"
+          }
+        },
+        "required": [
+          "holiday",
+          "matched_days",
+          "comparison"
+        ],
+        "title": "HolidayComparison",
+        "type": "object"
+      },
+      "HolidayList": {
+        "properties": {
+          "holidays": {
+            "items": {
+              "$ref": "#/components/schemas/Holiday"
+            },
+            "title": "Holidays",
+            "type": "array"
+          },
+          "uncovered_years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Uncovered Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "holidays",
+          "uncovered_years"
+        ],
+        "title": "HolidayList",
         "type": "object"
       },
       "HorizonAccuracy": {
@@ -1950,6 +2276,39 @@
           "token"
         ],
         "title": "LinkToken",
+        "type": "object"
+      },
+      "MatchedDay": {
+        "properties": {
+          "baseline": {
+            "title": "Baseline",
+            "type": "string"
+          },
+          "comparison_dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Comparison Dates",
+            "type": "array"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "observed": {
+            "title": "Observed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "observed",
+          "comparison_dates",
+          "baseline"
+        ],
+        "title": "MatchedDay",
         "type": "object"
       },
       "MetricPoint": {
@@ -3365,6 +3724,58 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/external/refresh": {
+      "post": {
+        "description": "Administrator and CSRF token required. A failed refresh retains the last good data.",
+        "operationId": "refresh_calendar_api_v1_admin_external_refresh_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarSource"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Administrator and CSRF token required"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "External factors temporarily unavailable"
+          }
+        },
+        "summary": "Fetch and verify the pinned federal holiday archive",
+        "tags": [
+          "External Factors"
+        ]
+      }
+    },
     "/api/v1/auth/csrf": {
       "get": {
         "description": "Public. Sets the CSRF cookie; send the returned token as X-CSRF-Token on writes.\nIn Swagger, enter the token under Authorize. Expires after one hour.",
@@ -5635,6 +6046,311 @@
         "summary": "List stored retail datasets",
         "tags": [
           "Data Operations"
+        ]
+      }
+    },
+    "/api/v1/external/holidays": {
+      "get": {
+        "operationId": "holidays_api_v1_external_holidays_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "External factors temporarily unavailable"
+          }
+        },
+        "summary": "List observed federal holidays in a date range",
+        "tags": [
+          "External Factors"
+        ]
+      }
+    },
+    "/api/v1/external/impact": {
+      "get": {
+        "operationId": "comparison_api_v1_external_impact_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to_date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To Date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "metric",
+            "required": false,
+            "schema": {
+              "default": "units",
+              "enum": [
+                "units",
+                "spend"
+              ],
+              "title": "Metric",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "commodity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Commodity"
+            }
+          },
+          {
+            "in": "query",
+            "name": "department",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Department"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EAST",
+                    "CENTRAL",
+                    "WEST",
+                    "SOUTH"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "description": "Calendar days before and after.",
+            "in": "query",
+            "name": "window",
+            "required": false,
+            "schema": {
+              "default": 3,
+              "description": "Calendar days before and after.",
+              "maximum": 3,
+              "minimum": 0,
+              "title": "Window",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalImpact"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "External factors temporarily unavailable"
+          }
+        },
+        "summary": "Compare holiday demand with matched weekdays",
+        "tags": [
+          "External Factors"
+        ]
+      }
+    },
+    "/api/v1/external/sources": {
+      "get": {
+        "operationId": "sources_api_v1_external_sources_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CalendarSource"
+                  },
+                  "title": "Response Sources Api V1 External Sources Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "External factors temporarily unavailable"
+          }
+        },
+        "summary": "Read the holiday source and its coverage",
+        "tags": [
+          "External Factors"
         ]
       }
     },

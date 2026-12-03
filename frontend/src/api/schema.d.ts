@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/admin/external/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch and verify the pinned federal holiday archive
+         * @description Administrator and CSRF token required. A failed refresh retains the last good data.
+         */
+        post: operations["refresh_calendar_api_v1_admin_external_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/csrf": {
         parameters: {
             query?: never;
@@ -416,6 +436,57 @@ export interface paths {
          * @description Returns record counts, last successful import, source date range and version.
          */
         get: operations["list_datasets_api_v1_datasets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/external/holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List observed federal holidays in a date range */
+        get: operations["holidays_api_v1_external_holidays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/external/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare holiday demand with matched weekdays */
+        get: operations["comparison_api_v1_external_impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/external/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the holiday source and its coverage */
+        get: operations["sources_api_v1_external_sources_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -850,6 +921,36 @@ export interface components {
             start: string;
             totals: components["schemas"]["Totals"];
         };
+        /** CalendarSource */
+        CalendarSource: {
+            /** Attempted At */
+            attempted_at: string | null;
+            /** Covered Years */
+            covered_years: number[];
+            /** Download Url */
+            download_url: string;
+            /**
+             * Format
+             * @default iCalendar 2.0
+             * @constant
+             */
+            format: "iCalendar 2.0";
+            /** License */
+            license: string;
+            /** Name */
+            name: string;
+            /** Retrieved At */
+            retrieved_at: string | null;
+            /** Source Url */
+            source_url: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "stale" | "unavailable";
+            /** Version */
+            version: string | null;
+        };
         /** CalibrationBin */
         CalibrationBin: {
             /** Count */
@@ -920,6 +1021,17 @@ export interface components {
             /** Previous Active */
             previous_active: number;
         };
+        /** Comparison */
+        Comparison: {
+            /** Baseline Daily Average */
+            baseline_daily_average: string;
+            /** Difference */
+            difference: string;
+            /** Observed Daily Average */
+            observed_daily_average: string;
+            /** Percent Difference */
+            percent_difference: string | null;
+        };
         /** Contribution */
         Contribution: {
             change: components["schemas"]["Change"] | null;
@@ -947,6 +1059,18 @@ export interface components {
         CsrfToken: {
             /** Token */
             token: string;
+        };
+        /** DailyDemand */
+        DailyDemand: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Holiday */
+            holiday: string | null;
+            /** Value */
+            value: string;
         };
         /** Dashboard */
         Dashboard: {
@@ -1089,6 +1213,30 @@ export interface components {
             prior: string;
             /** Prior Lines */
             prior_lines: number;
+        };
+        /** ExternalImpact */
+        ExternalImpact: {
+            /** Caveats */
+            caveats: string[];
+            comparison: components["schemas"]["Comparison"] | null;
+            /** Comparisons */
+            comparisons: components["schemas"]["HolidayComparison"][];
+            /** Daily */
+            daily: components["schemas"]["DailyDemand"][];
+            /** From Date */
+            from_date: string | null;
+            /** Matched Holidays */
+            matched_holidays: number;
+            source: components["schemas"]["CalendarSource"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable" | "insufficient_data";
+            /** To Date */
+            to_date: string | null;
+            /** Uncovered Years */
+            uncovered_years: number[];
         };
         /** FilterOptions */
         FilterOptions: {
@@ -1243,6 +1391,30 @@ export interface components {
             start?: string | null;
             /** Year */
             year?: number | null;
+        };
+        /** Holiday */
+        Holiday: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Name */
+            name: string;
+        };
+        /** HolidayComparison */
+        HolidayComparison: {
+            comparison: components["schemas"]["Comparison"] | null;
+            holiday: components["schemas"]["Holiday"];
+            /** Matched Days */
+            matched_days: components["schemas"]["MatchedDay"][];
+        };
+        /** HolidayList */
+        HolidayList: {
+            /** Holidays */
+            holidays: components["schemas"]["Holiday"][];
+            /** Uncovered Years */
+            uncovered_years: number[];
         };
         /** HorizonAccuracy */
         HorizonAccuracy: {
@@ -1464,6 +1636,20 @@ export interface components {
         LinkToken: {
             /** Token */
             token: string;
+        };
+        /** MatchedDay */
+        MatchedDay: {
+            /** Baseline */
+            baseline: string;
+            /** Comparison Dates */
+            comparison_dates: string[];
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Observed */
+            observed: string;
         };
         /** MetricPoint */
         MetricPoint: {
@@ -1951,6 +2137,53 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    refresh_calendar_api_v1_admin_external_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSource"];
+                };
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Administrator and CSRF token required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description External factors temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_csrf_token: {
         parameters: {
             query?: never;
@@ -3113,6 +3346,150 @@ export interface operations {
             };
             /** @description Sign in required */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    holidays_api_v1_external_holidays_get: {
+        parameters: {
+            query?: {
+                from_date?: string | null;
+                to_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayList"];
+                };
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description External factors temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    comparison_api_v1_external_impact_get: {
+        parameters: {
+            query?: {
+                from_date?: string | null;
+                to_date?: string | null;
+                metric?: "units" | "spend";
+                commodity?: string | null;
+                department?: string | null;
+                region?: ("EAST" | "CENTRAL" | "WEST" | "SOUTH") | null;
+                /** @description Calendar days before and after. */
+                window?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalImpact"];
+                };
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description External factors temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sources_api_v1_external_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSource"][];
+                };
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description External factors temporarily unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -853,3 +853,107 @@ def test_household_purchase_history_preserves_keys_orders_duplicates_and_filters
     # SQL Server rejects repeating the primary sort column as its own tiebreaker.
     assert len(order_statements) == 2
     assert all(order.count("household_id") == 1 for order in order_statements)
+
+
+def test_external_calendar_matches_recorded_demand_and_keeps_last_good_refresh(
+    signed_in: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from retail_api.external import calendar
+    from retail_api.external.schemas import Holiday
+
+    client = signed_in
+    public = "/api/v1/external"
+    admin = "/api/v1/admin/external/refresh"
+    guest = TestClient(client.app)
+    assert guest.get(f"{public}/impact").status_code == 401
+    assert guest.post(admin).status_code == 401
+    token = client.get("/api/v1/auth/csrf").json()["token"]
+    headers = {"X-CSRF-Token": token}
+    assert client.post(admin, headers=headers).status_code == 403
+    assert client.get(f"{public}/sources").json()[0]["status"] == "unavailable"
+    assert client.get(f"{public}/holidays").json()["uncovered_years"] == [2018, 2019, 2020]
+
+    with Session(client.app.state.database) as db, db.begin():
+        db.scalars(select(Account)).one().is_superuser = True
+    assert client.post(admin).status_code == 403
+    monkeypatch.setattr(calendar, "download", lambda: b"invalid archive")
+    first_attempt = client.post(admin, headers=headers).json()
+    assert first_attempt["status"] == "unavailable"
+    assert first_attempt["attempted_at"] and first_attempt["retrieved_at"] is None
+    monkeypatch.setattr(calendar, "download", lambda: b"verified test payload")
+    monkeypatch.setattr(
+        calendar,
+        "parse_calendar",
+        lambda _: [Holiday(date=date(2019, 11, 28), name="Thanksgiving Day")],
+    )
+    for _ in range(2):
+        assert client.post(admin, headers=headers).json()["status"] == "available"
+    holidays = client.get(
+        f"{public}/holidays", params={"from_date": "2019-01-01", "to_date": "2021-12-31"}
+    ).json()
+    assert holidays["holidays"] == [{"date": "2019-11-28", "name": "Thanksgiving Day"}]
+    assert holidays["uncovered_years"] == [2021]
+
+    assert upload(client, "households", HOUSEHOLDS + HOUSEHOLD).json()["inserted"] == 1
+    assert (
+        upload(
+            client, "products", PRODUCTS + PRODUCT + b"00000002,HOME,CLEANING,PRIVATE,N\n"
+        ).json()["inserted"]
+        == 2
+    )
+    observations = [
+        ("11-13", 10),
+        ("11-14", 40),
+        ("11-15", 20),
+        ("11-27", 30),
+        ("11-28", 100),
+        ("11-28", -10),
+        ("11-29", 9),
+        ("12-11", 20),
+        ("12-12", 60),
+        ("12-13", 40),
+    ]
+    records = b"".join(
+        f"{index:08d},0010,2019-{day},{2 if day == '11-29' else 1:08d},{units * 2},"
+        f"{units},CENTRAL,1,2019\n".encode()
+        for index, (day, units) in enumerate(observations, start=1)
+    )
+    assert upload(client, "transactions", TRANSACTIONS + records).json()["inserted"] == 10
+    query = {
+        "from_date": "2019-11-01",
+        "to_date": "2019-12-20",
+        "region": "CENTRAL",
+        "commodity": "PRODUCE",
+        "window": 1,
+    }
+    response = client.get(f"{public}/impact", params=query)
+    assert response.status_code == 200
+    result = response.json()
+    assert result["status"] == "available"
+    assert result["matched_holidays"] == 1
+    days = result["comparisons"][0]["matched_days"]
+    assert [Decimal(item["observed"]) for item in days] == [30, 90, 0]
+    assert [Decimal(item["baseline"]) for item in days] == [15, 50, 30]
+    assert days[1]["comparison_dates"] == ["2019-11-14", "2019-12-12"]
+    assert Decimal(result["comparison"]["observed_daily_average"]) == 40
+    assert float(result["comparison"]["difference"]) == pytest.approx(25 / 3)
+    assert float(result["comparison"]["percent_difference"]) == pytest.approx(100 * 25 / 95)
+    assert next(item for item in result["daily"] if item["date"] == "2019-11-28")["holiday"]
+    spend = client.get(f"{public}/impact", params={**query, "metric": "spend"}).json()
+    assert Decimal(spend["comparison"]["observed_daily_average"]) == 80
+    short = client.get(f"{public}/impact", params={**query, "to_date": "2019-11-28"}).json()
+    assert short["status"] == "insufficient_data"
+    assert short["comparison"] is None
+    assert (
+        client.get(f"{public}/impact", params={**query, "commodity": "MISSING"}).status_code == 422
+    )
+
+    def failed_download():
+        raise calendar.CalendarDownloadError("Unavailable")
+
+    monkeypatch.setattr(calendar, "download", failed_download)
+    token = client.get("/api/v1/auth/csrf").json()["token"]
+    failure = client.post(admin, headers={"X-CSRF-Token": token}).json()
+    assert failure["status"] == "stale"
+    assert failure["retrieved_at"]
+    assert client.get(f"{public}/holidays").json()["holidays"] == holidays["holidays"]
