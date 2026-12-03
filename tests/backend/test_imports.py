@@ -712,3 +712,94 @@ def test_forecast_accuracy_reads_coverage_and_only_current_scoped_checks(
     response = client.get(endpoint, params={"region": "CENTRAL", "check_id": str(check_id)})
     assert response.json()["checks"] == []
     assert response.json()["selected"] is None
+
+
+def test_household_purchase_history_preserves_keys_orders_duplicates_and_filters_calendar_dates(
+    signed_in: TestClient,
+) -> None:
+    client = signed_in
+    base = "/api/v1/households"
+    guest = TestClient(client.app)
+    for path in (f"{base}/10", f"{base}/10/transactions"):
+        assert guest.get(path).status_code == 401
+
+    with Session(client.app.state.database) as db, db.begin():
+        db.scalars(select(Account)).one().is_superuser = True
+    profiles = [b"0010", b"0020", b"0030", b"000030"]
+    assert (
+        upload(
+            client,
+            "households",
+            HOUSEHOLDS + b"".join(HOUSEHOLD.replace(b"0010", key) for key in profiles),
+        ).json()["inserted"]
+        == 4
+    )
+    assert (
+        upload(
+            client,
+            "products",
+            PRODUCTS + PRODUCT + b"00000002,FOOD,BAKERY,PRIVATE,N\n",
+        ).json()["inserted"]
+        == 2
+    )
+
+    # Include both boundaries of the preset and the preceding day across five months.
+    # The imported YEAR deliberately differs from the calendar date.
+    month_ends = [(8, 31), (9, 30), (10, 31), (11, 30), (12, 31)]
+    dates = [date(2018, month, day) for month, end in month_ends for day in (end - 7, end - 6, end)]
+    dates += [date(2019, 8, 25), date(2018, 7, 31)]
+    lines = [
+        f"{index + 3:08},0010,{day},00000002,2,1,EAST,1,2020\n".encode()
+        for index, day in enumerate(dates)
+    ]
+    duplicate = b"00000001,0010,2018-08-25,00000001,-0.59,-1,CENTRAL,32,2018\n"
+    lines += [duplicate, duplicate, b"00000001,0010,2018-08-24,00000002,3,1,EAST,1,2018\n"]
+    assert upload(client, "transactions", TRANSACTIONS + b"".join(lines)).json()["inserted"] == len(
+        lines
+    )
+
+    path = f"{base}/10/transactions"
+    profile = client.get(f"{base}/10")
+    assert profile.status_code == 200
+    assert profile.json()["household_id"] == "0010"
+    assert profile.json()["age_range"] == "Unknown"
+    assert profile.json()["loyalty_flag"] == "Y"
+    assert profile.json()["counts"]["result_count"] == len(lines)
+    assert client.get(f"{base}/0010").json() == profile.json()
+    assert client.get(f"{base}/0020/transactions").json()["counts"]["result_count"] == 0
+    assert client.get(f"{base}/30").status_code == 409
+    assert client.get(f"{base}/0030").status_code == 200
+    assert client.get(f"{base}/9999").status_code == 404
+    assert client.get(f"{base}/001").status_code == 404
+    assert client.get(f"{base}/not-a-number").status_code == 422
+
+    first = client.get(path, params={"page_size": 2}).json()
+    second = client.get(path, params={"page_size": 2, "page": 2}).json()
+    ordered = first["rows"] + second["rows"]
+    assert [row["basket_id"] for row in ordered] == ["00000001"] * 3 + ["00000003"]
+    assert [row["purchase_date"] for row in ordered[:3]] == [
+        "2018-08-24",
+        "2018-08-25",
+        "2018-08-25",
+    ]
+    assert ordered[1]["line_id"] < ordered[2]["line_id"]
+    assert ordered[1]["spend"] == "-0.5900"
+    assert ordered[1]["units"] == -1
+    assert ordered[1]["department"] == "FOOD"
+    assert ordered[1]["commodity"] == "PRODUCE"
+    assert first["counts"]["basket_count"] == len(dates) + 1
+    assert first["counts"] == second["counts"] == profile.json()["counts"]
+
+    preset = {"preset": "aug_dec_last_seven_days", "year": 2018}
+    result = client.get(path, params=preset).json()
+    assert result["counts"]["result_count"] == 12
+    expected_dates = {
+        date(2018, month, day).isoformat() for month, end in month_ends for day in (end - 6, end)
+    }
+    assert {row["purchase_date"] for row in result["rows"]} == expected_dates
+    central = client.get(path, params={**preset, "region": "CENTRAL", "end": "2018-08-25"})
+    assert central.json()["counts"]["result_count"] == 2
+    assert client.get(path, params={**preset, "year": 2019}).json()["counts"]["result_count"] == 1
+    assert client.get(path, params={"preset": preset["preset"]}).status_code == 422
+    assert client.get(path, params={"start": "2019-01-01", "end": "2018-01-01"}).status_code == 422
+    assert client.get(path, params={"sort": "spend"}).status_code == 422

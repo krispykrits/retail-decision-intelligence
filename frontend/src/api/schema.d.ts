@@ -466,6 +466,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/households/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a household’s imported demographics and purchase counts */
+        get: operations["profile_api_v1_households__id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/households/{id}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a household’s joined purchase history in assignment order
+         * @description Without filters, returns all dates. The optional August–December preset uses purchase dates for the selected year. Explicit date and region filters further narrow the results.
+         */
+        get: operations["purchase_history_api_v1_households__id__transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/import-capabilities": {
         parameters: {
             query?: never;
@@ -832,6 +869,15 @@ export interface components {
             summary: components["schemas"]["Summary"];
             trend: components["schemas"]["Trend"];
         };
+        /** DataVersions */
+        DataVersions: {
+            /** Households */
+            households: number;
+            /** Products */
+            products: number;
+            /** Transactions */
+            transactions: number;
+        };
         /**
          * Dataset
          * @enum {string}
@@ -1066,6 +1112,50 @@ export interface components {
              */
             start: string;
         };
+        /** HistoryCounts */
+        HistoryCounts: {
+            /** Basket Count */
+            basket_count: number;
+            /** First Purchase Date */
+            first_purchase_date: string | null;
+            /** Last Purchase Date */
+            last_purchase_date: string | null;
+            /** Result Count */
+            result_count: number;
+        };
+        /** HistoryFilters */
+        HistoryFilters: {
+            /** End */
+            end?: string | null;
+            /**
+             * Page
+             * @default 1
+             */
+            page: number;
+            /**
+             * Page Size
+             * @default 50
+             */
+            page_size: number;
+            /**
+             * Preset
+             * @description The final seven calendar dates of each month from August through December.
+             */
+            preset?: "aug_dec_last_seven_days" | null;
+            /** Region */
+            region?: ("EAST" | "CENTRAL" | "WEST" | "SOUTH") | null;
+            /**
+             * Sort
+             * @description Ascending household ID, basket ID, purchase date, product ID, department, commodity, then internal line ID.
+             * @default assignment
+             * @constant
+             */
+            sort: "assignment";
+            /** Start */
+            start?: string | null;
+            /** Year */
+            year?: number | null;
+        };
         /** HorizonAccuracy */
         HorizonAccuracy: {
             /** Average Miss */
@@ -1141,6 +1231,35 @@ export interface components {
             future_spend: components["schemas"]["HouseholdPrediction"] | null;
             /** Household Id */
             household_id: string;
+        };
+        /** HouseholdProfile */
+        HouseholdProfile: {
+            /** Age Range */
+            age_range: string;
+            /** Children */
+            children: string;
+            counts: components["schemas"]["HistoryCounts"];
+            /** Homeowner */
+            homeowner: string;
+            /** Household Composition */
+            household_composition: string;
+            /**
+             * Household Id
+             * @description Household identifier as stored in the source.
+             */
+            household_id: string;
+            /** Household Size */
+            household_size: string;
+            /** Income Range */
+            income_range: string;
+            /**
+             * Loyalty Flag
+             * @enum {string}
+             */
+            loyalty_flag: "Y" | "N" | "Unknown";
+            /** Marital Status */
+            marital_status: string;
+            source: components["schemas"]["DataVersions"];
         };
         /** ImportCapabilities */
         ImportCapabilities: {
@@ -1444,6 +1563,65 @@ export interface components {
             last_purchase: string | null;
             /** Weeks With Purchases */
             weeks_with_purchases: number;
+        };
+        /** PurchaseHistory */
+        PurchaseHistory: {
+            counts: components["schemas"]["HistoryCounts"];
+            filters: components["schemas"]["HistoryFilters"];
+            /** Household Id */
+            household_id: string;
+            /** Rows */
+            rows: components["schemas"]["PurchaseLine"][];
+            source: components["schemas"]["DataVersions"];
+        };
+        /** PurchaseLine */
+        PurchaseLine: {
+            /** Basket Id */
+            basket_id: string;
+            /** Brand Type */
+            brand_type: string;
+            /** Commodity */
+            commodity: string;
+            /** Department */
+            department: string;
+            /** Household Id */
+            household_id: string;
+            /**
+             * Line Id
+             * @description Internal tiebreaker for identical source sort keys.
+             */
+            line_id: number;
+            /**
+             * Natural Organic Flag
+             * @enum {string}
+             */
+            natural_organic_flag: "Y" | "N";
+            /** Product Id */
+            product_id: string;
+            /**
+             * Purchase Date
+             * Format: date
+             */
+            purchase_date: string;
+            /**
+             * Spend
+             * @description Signed recorded spend, including refunds.
+             */
+            spend: string;
+            /**
+             * Store Region
+             * @enum {string}
+             */
+            store_region: "EAST" | "CENTRAL" | "WEST" | "SOUTH";
+            /**
+             * Units
+             * @description Signed recorded units, including adjustments.
+             */
+            units: number;
+            /** Week Number */
+            week_number: number;
+            /** Year */
+            year: number;
         };
         /** ReadinessResponse */
         ReadinessResponse: {
@@ -2891,6 +3069,153 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    profile_api_v1_households__id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdProfile"];
+                };
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Household not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An exact household ID is required */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Household data temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    purchase_history_api_v1_households__id__transactions_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                region?: ("EAST" | "CENTRAL" | "WEST" | "SOUTH") | null;
+                /** @description The final seven calendar dates of each month from August through December. */
+                preset?: "aug_dec_last_seven_days" | null;
+                year?: number | null;
+                page?: number;
+                page_size?: number;
+                /** @description Ascending household ID, basket ID, purchase date, product ID, department, commodity, then internal line ID. */
+                sort?: "assignment";
+            };
+            header?: never;
+            path: {
+                /** @description Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseHistory"];
+                };
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Household not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An exact household ID is required */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Household data temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

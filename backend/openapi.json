@@ -507,6 +507,29 @@
         "title": "Dashboard",
         "type": "object"
       },
+      "DataVersions": {
+        "properties": {
+          "households": {
+            "title": "Households",
+            "type": "integer"
+          },
+          "products": {
+            "title": "Products",
+            "type": "integer"
+          },
+          "transactions": {
+            "title": "Transactions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "households",
+          "transactions",
+          "products"
+        ],
+        "title": "DataVersions",
+        "type": "object"
+      },
       "Dataset": {
         "enum": [
           "households",
@@ -1132,6 +1155,145 @@
         "title": "HistoricalSpendPeriod",
         "type": "object"
       },
+      "HistoryCounts": {
+        "properties": {
+          "basket_count": {
+            "title": "Basket Count",
+            "type": "integer"
+          },
+          "first_purchase_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Purchase Date"
+          },
+          "last_purchase_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Purchase Date"
+          },
+          "result_count": {
+            "title": "Result Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "result_count",
+          "basket_count",
+          "first_purchase_date",
+          "last_purchase_date"
+        ],
+        "title": "HistoryCounts",
+        "type": "object"
+      },
+      "HistoryFilters": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "page": {
+            "default": 1,
+            "maximum": 10000000.0,
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "default": 50,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "const": "aug_dec_last_seven_days",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The final seven calendar dates of each month from August through December.",
+            "title": "Preset"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "enum": [
+                  "EAST",
+                  "CENTRAL",
+                  "WEST",
+                  "SOUTH"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "sort": {
+            "const": "assignment",
+            "default": "assignment",
+            "description": "Ascending household ID, basket ID, purchase date, product ID, department, commodity, then internal line ID.",
+            "title": "Sort",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "title": "HistoryFilters",
+        "type": "object"
+      },
       "HorizonAccuracy": {
         "properties": {
           "average_miss": {
@@ -1386,6 +1548,73 @@
           "churn_risk"
         ],
         "title": "HouseholdPredictions",
+        "type": "object"
+      },
+      "HouseholdProfile": {
+        "properties": {
+          "age_range": {
+            "title": "Age Range",
+            "type": "string"
+          },
+          "children": {
+            "title": "Children",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/HistoryCounts"
+          },
+          "homeowner": {
+            "title": "Homeowner",
+            "type": "string"
+          },
+          "household_composition": {
+            "title": "Household Composition",
+            "type": "string"
+          },
+          "household_id": {
+            "description": "Household identifier as stored in the source.",
+            "title": "Household Id",
+            "type": "string"
+          },
+          "household_size": {
+            "title": "Household Size",
+            "type": "string"
+          },
+          "income_range": {
+            "title": "Income Range",
+            "type": "string"
+          },
+          "loyalty_flag": {
+            "enum": [
+              "Y",
+              "N",
+              "Unknown"
+            ],
+            "title": "Loyalty Flag",
+            "type": "string"
+          },
+          "marital_status": {
+            "title": "Marital Status",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataVersions"
+          }
+        },
+        "required": [
+          "household_id",
+          "loyalty_flag",
+          "age_range",
+          "marital_status",
+          "income_range",
+          "homeowner",
+          "household_composition",
+          "household_size",
+          "children",
+          "counts",
+          "source"
+        ],
+        "title": "HouseholdProfile",
         "type": "object"
       },
       "ImportCapabilities": {
@@ -2244,6 +2473,131 @@
           "weeks_with_purchases"
         ],
         "title": "PurchaseCoverage",
+        "type": "object"
+      },
+      "PurchaseHistory": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/HistoryCounts"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/HistoryFilters"
+          },
+          "household_id": {
+            "title": "Household Id",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseLine"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataVersions"
+          }
+        },
+        "required": [
+          "household_id",
+          "filters",
+          "counts",
+          "source",
+          "rows"
+        ],
+        "title": "PurchaseHistory",
+        "type": "object"
+      },
+      "PurchaseLine": {
+        "properties": {
+          "basket_id": {
+            "title": "Basket Id",
+            "type": "string"
+          },
+          "brand_type": {
+            "title": "Brand Type",
+            "type": "string"
+          },
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "department": {
+            "title": "Department",
+            "type": "string"
+          },
+          "household_id": {
+            "title": "Household Id",
+            "type": "string"
+          },
+          "line_id": {
+            "description": "Internal tiebreaker for identical source sort keys.",
+            "title": "Line Id",
+            "type": "integer"
+          },
+          "natural_organic_flag": {
+            "enum": [
+              "Y",
+              "N"
+            ],
+            "title": "Natural Organic Flag",
+            "type": "string"
+          },
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "purchase_date": {
+            "format": "date",
+            "title": "Purchase Date",
+            "type": "string"
+          },
+          "spend": {
+            "description": "Signed recorded spend, including refunds.",
+            "title": "Spend",
+            "type": "string"
+          },
+          "store_region": {
+            "enum": [
+              "EAST",
+              "CENTRAL",
+              "WEST",
+              "SOUTH"
+            ],
+            "title": "Store Region",
+            "type": "string"
+          },
+          "units": {
+            "description": "Signed recorded units, including adjustments.",
+            "title": "Units",
+            "type": "integer"
+          },
+          "week_number": {
+            "title": "Week Number",
+            "type": "integer"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "line_id",
+          "household_id",
+          "basket_id",
+          "purchase_date",
+          "product_id",
+          "department",
+          "commodity",
+          "brand_type",
+          "natural_organic_flag",
+          "store_region",
+          "spend",
+          "units",
+          "week_number",
+          "year"
+        ],
+        "title": "PurchaseLine",
         "type": "object"
       },
       "ReadinessResponse": {
@@ -5270,6 +5624,319 @@
         "summary": "Check API process liveness",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/households/{id}": {
+      "get": {
+        "operationId": "profile_api_v1_households__id__get",
+        "parameters": [
+          {
+            "description": "Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10.",
+              "examples": [
+                "10",
+                "0010"
+              ],
+              "maxLength": 32,
+              "minLength": 1,
+              "pattern": "^[0-9]+$",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An exact household ID is required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household data temporarily unavailable"
+          }
+        },
+        "summary": "Read a household\u2019s imported demographics and purchase counts",
+        "tags": [
+          "Households"
+        ]
+      }
+    },
+    "/api/v1/households/{id}/transactions": {
+      "get": {
+        "description": "Without filters, returns all dates. The optional August\u2013December preset uses purchase dates for the selected year. Explicit date and region filters further narrow the results.",
+        "operationId": "purchase_history_api_v1_households__id__transactions_get",
+        "parameters": [
+          {
+            "description": "Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10.",
+              "examples": [
+                "10",
+                "0010"
+              ],
+              "maxLength": 32,
+              "minLength": 1,
+              "pattern": "^[0-9]+$",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EAST",
+                    "CENTRAL",
+                    "WEST",
+                    "SOUTH"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "description": "The final seven calendar dates of each month from August through December.",
+            "in": "query",
+            "name": "preset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "aug_dec_last_seven_days",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The final seven calendar dates of each month from August through December.",
+              "title": "Preset"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 10000000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Ascending household ID, basket ID, purchase date, product ID, department, commodity, then internal line ID.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "const": "assignment",
+              "default": "assignment",
+              "description": "Ascending household ID, basket ID, purchase date, product ID, department, commodity, then internal line ID.",
+              "title": "Sort",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An exact household ID is required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household data temporarily unavailable"
+          }
+        },
+        "summary": "Read a household\u2019s joined purchase history in assignment order",
+        "tags": [
+          "Households"
         ]
       }
     },

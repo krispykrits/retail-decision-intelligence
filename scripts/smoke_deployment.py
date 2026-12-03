@@ -51,6 +51,8 @@ def check_deployment(base_url: str, *, security: bool = False) -> None:
     with urlopen(f"{base_url}{scripts[0]}", timeout=REQUEST_TIMEOUT_SECONDS) as response:
         assert "javascript" in response.headers["Content-Type"]
     analyst_endpoints = (
+        f"{API_PREFIX}/households/{{id}}",
+        f"{API_PREFIX}/households/{{id}}/transactions",
         f"{API_PREFIX}/forecasts/accuracy",
         f"{API_PREFIX}/customers/churn/engagement",
         f"{API_PREFIX}/customers/clv/summary",
@@ -64,7 +66,7 @@ def check_deployment(base_url: str, *, security: bool = False) -> None:
         f"{API_PREFIX}/admin": 401,
         f"{API_PREFIX}/me": 401,
         f"{API_PREFIX}/dashboard": 401,
-        **{path.format(model="clv", hshd_num="001994"): 401 for path in analyst_endpoints},
+        **{path.format(model="clv", hshd_num="001994", id="10"): 401 for path in analyst_endpoints},
     }
     with urlopen(
         f"{base_url}{API_PREFIX}/openapi.json", timeout=REQUEST_TIMEOUT_SECONDS
