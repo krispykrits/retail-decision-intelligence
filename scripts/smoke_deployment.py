@@ -52,6 +52,9 @@ def check_deployment(base_url: str, *, security: bool = False) -> None:
     with urlopen(f"{base_url}{scripts[0]}", timeout=REQUEST_TIMEOUT_SECONDS) as response:
         assert "javascript" in response.headers["Content-Type"]
     analyst_endpoints = (
+        f"{API_PREFIX}/external/sources",
+        f"{API_PREFIX}/external/holidays",
+        f"{API_PREFIX}/external/impact",
         f"{API_PREFIX}/households",
         f"{API_PREFIX}/households/summary",
         f"{API_PREFIX}/households/{{id}}",
@@ -71,6 +74,7 @@ def check_deployment(base_url: str, *, security: bool = False) -> None:
         f"{API_PREFIX}/admin": 401,
         f"{API_PREFIX}/me": 401,
         f"{API_PREFIX}/dashboard": 401,
+        f"{API_PREFIX}/admin/external/refresh": 401,
         **{path.format(model="clv", hshd_num="001994", id="10"): 401 for path in analyst_endpoints},
     }
     with urlopen(
@@ -81,6 +85,7 @@ def check_deployment(base_url: str, *, security: bool = False) -> None:
             f"{API_PREFIX}/health",
             f"{API_PREFIX}/dashboard",
             *analyst_endpoints,
+            f"{API_PREFIX}/admin/external/refresh",
         } <= paths.keys()
     with urlopen(f"{base_url}{API_PREFIX}/docs", timeout=REQUEST_TIMEOUT_SECONDS) as response:
         assert "SwaggerUIBundle" in response.read().decode()
@@ -92,7 +97,11 @@ def check_deployment(base_url: str, *, security: bool = False) -> None:
     for path, expected_status in denied_paths.items():
         try:
             urlopen(
-                Request(f"{base_url}{path}", headers={"Accept": "text/html"}),
+                Request(
+                    f"{base_url}{path}",
+                    headers={"Accept": "text/html"},
+                    method="POST" if path.endswith("/external/refresh") else "GET",
+                ),
                 timeout=REQUEST_TIMEOUT_SECONDS,
             )
         except HTTPError as error:
