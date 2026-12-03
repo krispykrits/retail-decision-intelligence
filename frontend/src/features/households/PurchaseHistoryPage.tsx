@@ -1,11 +1,14 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useMemo, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   getHousehold,
-  getPurchaseHistory,
+  getPurchaseRows,
+  getPurchaseSummary,
   type HouseholdProfile,
   type PurchaseFilters,
-  type PurchaseHistory,
+  type PurchaseRows,
+  type PurchaseScope,
+  type PurchaseSummary,
 } from '../../api/households'
 import { useRequest } from '../../api/useRequest'
 import { household360Path, householdPurchasePath } from '../../app/workspaces'
@@ -14,6 +17,7 @@ import { Panel, PanelHeading } from '../../components/Panel'
 import { Skeleton } from '../../components/Skeleton'
 import { WorkspaceHeader } from '../../components/layout/WorkspaceHeader'
 import { dateLabel, moneyLabel, numberLabel } from '../../lib/format'
+import { HouseholdChooser } from './HouseholdChooser'
 
 const defaultHousehold = '10'
 const presetName = 'aug_dec_last_seven_days'
@@ -42,22 +46,8 @@ function HouseholdSelector({
 }: {
   id: string
   profile?: HouseholdProfile
-  change: (id: string) => void
+  change: () => void
 }) {
-  const [entry, setEntry] = useState(profile?.household_id ?? id)
-  const [error, setError] = useState('')
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const value = entry.trim()
-    if (!/^[0-9]{1,32}$/.test(value)) {
-      setError('Enter a household ID with 1–32 digits.')
-      return
-    }
-    setError('')
-    change(value)
-  }
-
   return (
     <Panel aria-labelledby="household-selection">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -68,7 +58,7 @@ function HouseholdSelector({
             icon="/households"
             className="relative"
           >
-            Search by household ID. You can enter 10 or its full source ID, 0010.
+            Browse recorded household IDs and purchase activity.
           </PanelHeading>
           {profile && (
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
@@ -88,33 +78,9 @@ function HouseholdSelector({
             </p>
           )}
         </div>
-        <form onSubmit={submit} noValidate>
-          <div className="flex flex-wrap items-end gap-2">
-            <label className={label}>
-              Household ID
-              <input
-                className={control}
-                value={entry}
-                inputMode="numeric"
-                maxLength={32}
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? 'household-id-error' : undefined}
-                onChange={(event) => {
-                  setEntry(event.target.value)
-                  setError('')
-                }}
-              />
-            </label>
-            <button type="submit" className={primary}>
-              Change household
-            </button>
-          </div>
-          {error && (
-            <p id="household-id-error" role="alert" className="mt-2 text-sm text-error">
-              {error}
-            </p>
-          )}
-        </form>
+        <button type="button" className={secondary} onClick={change}>
+          Change household
+        </button>
       </div>
     </Panel>
   )
@@ -246,7 +212,7 @@ function HistoryFilters({
   )
 }
 
-function HistorySummary({ data }: { data?: PurchaseHistory }) {
+function HistorySummary({ data }: { data?: PurchaseSummary }) {
   const counts = data?.counts
   const values = counts
     ? [
@@ -274,17 +240,25 @@ function HistorySummary({ data }: { data?: PurchaseHistory }) {
 
 function PurchaseRecords({
   data,
+  summary,
+  busy,
+  error,
+  retry,
   page,
   pageSize,
   update,
 }: {
-  data?: PurchaseHistory
+  data?: PurchaseRows
+  summary?: PurchaseSummary
+  busy: boolean
+  error?: true
+  retry: () => void
   page: number
   pageSize: number
   update: (page: number, size: number) => void
 }) {
-  const total = data?.counts.result_count ?? 0
-  const first = (page - 1) * pageSize + 1
+  const total = summary?.counts.result_count ?? 0
+  const first = ((data?.filters.page ?? page) - 1) * (data?.filters.page_size ?? pageSize) + 1
   const last = Math.max(1, Math.ceil(total / pageSize))
   return (
     <Panel aria-labelledby="purchase-records">
@@ -303,8 +277,13 @@ function PurchaseRecords({
       <DataTable
         columns={columns}
         className="whitespace-nowrap"
-        viewportLabel="Purchase records"
-        busy={!data}
+        viewportLabel="Purchase record rows"
+        busy={busy}
+        viewportClassName={
+          total
+            ? `${pageSize > 10 ? 'h-[32rem]' : 'h-[26rem]'} [scrollbar-gutter:stable]`
+            : undefined
+        }
       >
         {data
           ? data.rows.map((row) => (
@@ -328,7 +307,7 @@ function PurchaseRecords({
                 ))}
               </tr>
             ))}
-        {data && data.rows.length === 0 && (
+        {!busy && !error && data && data.rows.length === 0 && (
           <tr>
             <td colSpan={Object.keys(columns).length} className="text-muted">
               {total
@@ -338,11 +317,19 @@ function PurchaseRecords({
           </tr>
         )}
       </DataTable>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-error">
+          Could not load purchase records.{' '}
+          <button type="button" className="font-semibold text-link" onClick={retry}>
+            Retry
+          </button>
+        </p>
+      )}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
         <p role="status" className="text-muted">
-          {!data
+          {busy
             ? 'Loading purchase records…'
-            : data.rows.length
+            : data?.rows.length
               ? `Showing ${numberLabel(first)}–${numberLabel(first + data.rows.length - 1)} of ${numberLabel(total)} purchase lines`
               : `${numberLabel(total)} matching purchase lines`}
         </p>
@@ -365,7 +352,7 @@ function PurchaseRecords({
             type="button"
             className={secondary}
             onClick={() => update(page > last ? 1 : page - 1, pageSize)}
-            disabled={!data || page === 1}
+            disabled={busy || page === 1}
           >
             {data && page > last ? 'First page' : 'Previous'}
           </button>
@@ -376,7 +363,7 @@ function PurchaseRecords({
             type="button"
             className={secondary}
             onClick={() => update(page + 1, pageSize)}
-            disabled={!data || page >= last}
+            disabled={busy || page >= last}
           >
             Next
           </button>
@@ -390,6 +377,7 @@ export function PurchaseHistoryPage() {
   const { householdId = defaultHousehold } = useParams()
   const [search, setSearch] = useSearchParams()
   const navigate = useNavigate()
+  const [chooserOpen, setChooserOpen] = useState(false)
   const start = search.get('start') || undefined
   const end = search.get('end') || undefined
   const region = regions.find((entry) => entry === search.get('region'))
@@ -402,6 +390,10 @@ export function PurchaseHistoryPage() {
       ? yearEntry
       : undefined
   const preset = year ? presetName : undefined
+  const scope = useMemo<PurchaseScope>(
+    () => ({ start, end, region, preset, year }),
+    [start, end, region, preset, year],
+  )
   const pageEntry = Number(search.get('page'))
   const page =
     Number.isSafeInteger(pageEntry) && pageEntry >= 1 && pageEntry <= 10000000 ? pageEntry : 1
@@ -411,21 +403,30 @@ export function PurchaseHistoryPage() {
     (signal: AbortSignal) => getHousehold(householdId, signal),
     [householdId],
   )
-  const loadHistory = useCallback(
+  const loadSummary = useCallback(
+    (signal: AbortSignal) => getPurchaseSummary(householdId, scope, signal),
+    [householdId, scope],
+  )
+  const loadRows = useCallback(
     (signal: AbortSignal) =>
-      getPurchaseHistory(
-        householdId,
-        { start, end, region, preset, year, page, page_size: pageSize },
-        signal,
-      ),
-    [householdId, start, end, region, preset, year, page, pageSize],
+      getPurchaseRows(householdId, { ...scope, page, page_size: pageSize }, signal),
+    [householdId, scope, page, pageSize],
   )
   const profileRequest = useRequest(loadProfile)
-  const historyRequest = useRequest(loadHistory)
+  const summaryRequest = useRequest(loadSummary)
+  const rowsRequest = useRequest(loadRows)
   const profile = profileRequest.result?.data?.profile
   const issue = profileRequest.result?.data?.message
-  const data = historyRequest.result?.data
-  const historyError = historyRequest.result?.error
+  const summary = summaryRequest.result?.data
+  const previousRows = rowsRequest.previousData
+  const rows =
+    rowsRequest.result?.data ??
+    (previousRows?.household_id === profile?.household_id &&
+    Object.entries(scope).every(
+      ([key, value]) => (previousRows?.filters[key as keyof PurchaseScope] ?? undefined) === value,
+    )
+      ? previousRows
+      : undefined)
   const filterKey = JSON.stringify([householdId, start, end, region, preset, year])
   const selectedFilters: PurchaseFilters = { start, end, region, preset, year, page_size: pageSize }
 
@@ -434,7 +435,7 @@ export function PurchaseHistoryPage() {
     for (const [key, value] of Object.entries(filters)) {
       if (value != null) params.set(key, String(value))
     }
-    if (params.toString() === search.toString()) historyRequest.retry()
+    if (params.toString() === search.toString()) rowsRequest.retry()
     else setSearch(params)
   }
 
@@ -446,24 +447,28 @@ export function PurchaseHistoryPage() {
           Purchase History
         </span>
       </div>
-      <HouseholdSelector
-        key={householdId}
-        id={householdId}
-        profile={profile}
-        change={(id) => {
-          if (id === householdId) {
-            profileRequest.retry()
-            historyRequest.retry()
-          } else navigate(householdPurchasePath(id))
-        }}
-      />
-      {(issue || profileRequest.result?.error || historyError) && (
+      <HouseholdSelector id={householdId} profile={profile} change={() => setChooserOpen(true)} />
+      {chooserOpen && (
+        <HouseholdChooser
+          currentId={profile?.household_id}
+          scope={scope}
+          cancel={() => setChooserOpen(false)}
+          open={(id) => {
+            setChooserOpen(false)
+            if (id === profile?.household_id) return
+            const params = new URLSearchParams(search)
+            params.delete('page')
+            navigate({ pathname: householdPurchasePath(id), search: params.toString() })
+          }}
+        />
+      )}
+      {(issue || profileRequest.result?.error || summaryRequest.result?.error) && (
         <Panel className="flex flex-wrap items-center gap-3 text-sm">
           <p role="alert" className="text-error">
             {issue ??
               (profileRequest.result?.error
                 ? 'Could not load the household.'
-                : 'Could not load purchase records.')}
+                : 'Could not load purchase totals.')}
           </p>
           {!issue && (
             <button
@@ -471,7 +476,7 @@ export function PurchaseHistoryPage() {
               className={secondary}
               onClick={() => {
                 if (profileRequest.result?.error) profileRequest.retry()
-                if (historyError) historyRequest.retry()
+                if (summaryRequest.result?.error) summaryRequest.retry()
               }}
             >
               Retry
@@ -481,27 +486,29 @@ export function PurchaseHistoryPage() {
       )}
       {!issue && !profileRequest.result?.error && (
         <>
-          {!historyError && <HistorySummary data={data} />}
+          {!summaryRequest.result?.error && <HistorySummary data={summary} />}
           <HistoryFilters
             key={filterKey}
             applied={selectedFilters}
             suggestedYear={profile?.counts.last_purchase_date?.slice(0, 4)}
             apply={apply}
           />
-          {!historyError && (
-            <PurchaseRecords
-              data={data}
-              page={page}
-              pageSize={pageSize}
-              update={(next, size) => apply({ ...selectedFilters, page: next, page_size: size })}
-            />
-          )}
-          {data && (
+          <PurchaseRecords
+            data={rows}
+            summary={summary}
+            busy={!rowsRequest.result}
+            error={rowsRequest.result?.error}
+            retry={rowsRequest.retry}
+            page={page}
+            pageSize={pageSize}
+            update={(next, size) => apply({ ...selectedFilters, page: next, page_size: size })}
+          />
+          {summary && (
             <p className="rounded-lg bg-nav-selected px-3 py-2 text-sm text-nav">
               Observed data · Households, Transactions, and Products
-              {data.counts.first_purchase_date &&
-                data.counts.last_purchase_date &&
-                ` · ${dateLabel(data.counts.first_purchase_date)} – ${dateLabel(data.counts.last_purchase_date)}`}
+              {summary.counts.first_purchase_date &&
+                summary.counts.last_purchase_date &&
+                ` · ${dateLabel(summary.counts.first_purchase_date)} – ${dateLabel(summary.counts.last_purchase_date)}`}
             </p>
           )}
         </>

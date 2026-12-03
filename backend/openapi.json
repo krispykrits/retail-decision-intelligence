@@ -303,6 +303,290 @@
         "title": "Change",
         "type": "object"
       },
+      "ChooserFilters": {
+        "additionalProperties": false,
+        "properties": {
+          "activity": {
+            "default": "with_purchases",
+            "enum": [
+              "with_purchases",
+              "without_purchases",
+              "all"
+            ],
+            "title": "Activity",
+            "type": "string"
+          },
+          "age_range": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Range"
+          },
+          "direction": {
+            "default": "asc",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "household_size": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Household Size"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{1,32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "income_range": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Range"
+          },
+          "loyalty": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Y",
+                  "N"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loyalty"
+          },
+          "min_baskets": {
+            "anyOf": [
+              {
+                "maximum": 2147483647.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Baskets"
+          },
+          "min_spend": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Spend"
+          },
+          "page": {
+            "default": 1,
+            "maximum": 10000000.0,
+            "minimum": 1.0,
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "default": 5,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "const": "aug_dec_last_seven_days",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The final seven calendar dates of each month from August through December.",
+            "title": "Preset"
+          },
+          "purchased_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased Since"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "enum": [
+                  "EAST",
+                  "CENTRAL",
+                  "WEST",
+                  "SOUTH"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "sort": {
+            "default": "household_id",
+            "enum": [
+              "household_id",
+              "loyalty_flag",
+              "last_purchase",
+              "basket_count",
+              "net_spend"
+            ],
+            "title": "Sort",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "title": "ChooserFilters",
+        "type": "object"
+      },
+      "ChooserOptions": {
+        "properties": {
+          "age_range": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Age Range",
+            "type": "array"
+          },
+          "household_size": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Household Size",
+            "type": "array"
+          },
+          "income_range": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Income Range",
+            "type": "array"
+          }
+        },
+        "required": [
+          "age_range",
+          "income_range",
+          "household_size"
+        ],
+        "title": "ChooserOptions",
+        "type": "object"
+      },
+      "ChooserSummary": {
+        "properties": {
+          "options": {
+            "$ref": "#/components/schemas/ChooserOptions"
+          },
+          "result_count": {
+            "title": "Result Count",
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataVersions"
+          },
+          "with_purchases": {
+            "title": "With Purchases",
+            "type": "integer"
+          },
+          "without_purchases": {
+            "title": "Without Purchases",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "with_purchases",
+          "without_purchases",
+          "result_count",
+          "options"
+        ],
+        "title": "ChooserSummary",
+        "type": "object"
+      },
       "CohortSummary": {
         "properties": {
           "eligible_households": {
@@ -1396,6 +1680,76 @@
           "points"
         ],
         "title": "HorizonAccuracy",
+        "type": "object"
+      },
+      "HouseholdChoice": {
+        "properties": {
+          "basket_count": {
+            "title": "Basket Count",
+            "type": "integer"
+          },
+          "household_id": {
+            "title": "Household Id",
+            "type": "string"
+          },
+          "last_purchase": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Purchase"
+          },
+          "loyalty_flag": {
+            "enum": [
+              "Y",
+              "N",
+              "Unknown"
+            ],
+            "title": "Loyalty Flag",
+            "type": "string"
+          },
+          "net_spend": {
+            "title": "Net Spend",
+            "type": "string"
+          }
+        },
+        "required": [
+          "household_id",
+          "loyalty_flag",
+          "last_purchase",
+          "basket_count",
+          "net_spend"
+        ],
+        "title": "HouseholdChoice",
+        "type": "object"
+      },
+      "HouseholdChoices": {
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/ChooserFilters"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/HouseholdChoice"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataVersions"
+          }
+        },
+        "required": [
+          "filters",
+          "source",
+          "rows"
+        ],
+        "title": "HouseholdChoices",
         "type": "object"
       },
       "HouseholdPrediction": {
@@ -2513,9 +2867,9 @@
         "required": [
           "household_id",
           "filters",
-          "counts",
           "source",
-          "rows"
+          "rows",
+          "counts"
         ],
         "title": "PurchaseHistory",
         "type": "object"
@@ -2610,6 +2964,56 @@
           "year"
         ],
         "title": "PurchaseLine",
+        "type": "object"
+      },
+      "PurchaseRows": {
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/HistoryFilters"
+          },
+          "household_id": {
+            "title": "Household Id",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/PurchaseLine"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataVersions"
+          }
+        },
+        "required": [
+          "household_id",
+          "filters",
+          "source",
+          "rows"
+        ],
+        "title": "PurchaseRows",
+        "type": "object"
+      },
+      "PurchaseSummary": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/HistoryCounts"
+          },
+          "household_id": {
+            "title": "Household Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DataVersions"
+          }
+        },
+        "required": [
+          "household_id",
+          "counts",
+          "source"
+        ],
+        "title": "PurchaseSummary",
         "type": "object"
       },
       "ReadinessResponse": {
@@ -5639,6 +6043,713 @@
         ]
       }
     },
+    "/api/v1/households": {
+      "get": {
+        "operationId": "household_choices_api_v1_households_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EAST",
+                    "CENTRAL",
+                    "WEST",
+                    "SOUTH"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "description": "The final seven calendar dates of each month from August through December.",
+            "in": "query",
+            "name": "preset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "aug_dec_last_seven_days",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The final seven calendar dates of each month from August through December.",
+              "title": "Preset"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9]{1,32}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "activity",
+            "required": false,
+            "schema": {
+              "default": "with_purchases",
+              "enum": [
+                "with_purchases",
+                "without_purchases",
+                "all"
+              ],
+              "title": "Activity",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "loyalty",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "Y",
+                    "N"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Loyalty"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_spend",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Spend"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_baskets",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Baskets"
+            }
+          },
+          {
+            "in": "query",
+            "name": "purchased_since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Purchased Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "age_range",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Age Range"
+            }
+          },
+          {
+            "in": "query",
+            "name": "income_range",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Income Range"
+            }
+          },
+          {
+            "in": "query",
+            "name": "household_size",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Household Size"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "household_id",
+              "enum": [
+                "household_id",
+                "loyalty_flag",
+                "last_purchase",
+                "basket_count",
+                "net_spend"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "direction",
+            "required": false,
+            "schema": {
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "title": "Direction",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 10000000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdChoices"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An exact household ID is required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household data temporarily unavailable"
+          }
+        },
+        "summary": "Browse households with observed purchase metrics",
+        "tags": [
+          "Households"
+        ]
+      }
+    },
+    "/api/v1/households/summary": {
+      "get": {
+        "operationId": "chooser_summary_api_v1_households_summary_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EAST",
+                    "CENTRAL",
+                    "WEST",
+                    "SOUTH"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "description": "The final seven calendar dates of each month from August through December.",
+            "in": "query",
+            "name": "preset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "aug_dec_last_seven_days",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The final seven calendar dates of each month from August through December.",
+              "title": "Preset"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9]{1,32}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "activity",
+            "required": false,
+            "schema": {
+              "default": "with_purchases",
+              "enum": [
+                "with_purchases",
+                "without_purchases",
+                "all"
+              ],
+              "title": "Activity",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "loyalty",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "Y",
+                    "N"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Loyalty"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_spend",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Spend"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_baskets",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Baskets"
+            }
+          },
+          {
+            "in": "query",
+            "name": "purchased_since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Purchased Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "age_range",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Age Range"
+            }
+          },
+          {
+            "in": "query",
+            "name": "income_range",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Income Range"
+            }
+          },
+          {
+            "in": "query",
+            "name": "household_size",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Household Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChooserSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An exact household ID is required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household data temporarily unavailable"
+          }
+        },
+        "summary": "Count chooser matches and list demographic filter options",
+        "tags": [
+          "Households"
+        ]
+      }
+    },
     "/api/v1/households/{id}": {
       "get": {
         "operationId": "profile_api_v1_households__id__get",
@@ -5947,6 +7058,411 @@
           }
         },
         "summary": "Read a household\u2019s joined purchase history in assignment order",
+        "tags": [
+          "Households"
+        ]
+      }
+    },
+    "/api/v1/households/{id}/transactions/rows": {
+      "get": {
+        "operationId": "purchase_rows_api_v1_households__id__transactions_rows_get",
+        "parameters": [
+          {
+            "description": "Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10.",
+              "examples": [
+                "10",
+                "0010"
+              ],
+              "maxLength": 32,
+              "minLength": 1,
+              "pattern": "^[0-9]+$",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EAST",
+                    "CENTRAL",
+                    "WEST",
+                    "SOUTH"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "description": "The final seven calendar dates of each month from August through December.",
+            "in": "query",
+            "name": "preset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "aug_dec_last_seven_days",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The final seven calendar dates of each month from August through December.",
+              "title": "Preset"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 10000000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Ascending household ID, basket ID, purchase date, product ID, department, commodity, then internal line ID.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "const": "assignment",
+              "default": "assignment",
+              "description": "Ascending household ID, basket ID, purchase date, product ID, department, commodity, then internal line ID.",
+              "title": "Sort",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseRows"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An exact household ID is required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household data temporarily unavailable"
+          }
+        },
+        "summary": "Page through joined purchase rows",
+        "tags": [
+          "Households"
+        ]
+      }
+    },
+    "/api/v1/households/{id}/transactions/summary": {
+      "get": {
+        "operationId": "purchase_summary_api_v1_households__id__transactions_summary_get",
+        "parameters": [
+          {
+            "description": "Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10.",
+              "examples": [
+                "10",
+                "0010"
+              ],
+              "maxLength": 32,
+              "minLength": 1,
+              "pattern": "^[0-9]+$",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EAST",
+                    "CENTRAL",
+                    "WEST",
+                    "SOUTH"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "description": "The final seven calendar dates of each month from August through December.",
+            "in": "query",
+            "name": "preset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "aug_dec_last_seven_days",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The final seven calendar dates of each month from August through December.",
+              "title": "Preset"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An exact household ID is required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household data temporarily unavailable"
+          }
+        },
+        "summary": "Read purchase totals for all matching lines",
         "tags": [
           "Households"
         ]

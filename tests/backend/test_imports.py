@@ -805,3 +805,29 @@ def test_household_purchase_history_preserves_keys_orders_duplicates_and_filters
     assert client.get(path, params={"preset": preset["preset"]}).status_code == 422
     assert client.get(path, params={"start": "2019-01-01", "end": "2018-01-01"}).status_code == 422
     assert client.get(path, params={"sort": "spend"}).status_code == 422
+
+    filters = {**preset, "region": "CENTRAL"}
+    summary = client.get(f"{path}/summary", params=filters).json()
+    rows = client.get(f"{path}/rows", params={**filters, "page_size": 1, "page": 2}).json()
+    assert summary["counts"] == central.json()["counts"]
+    assert rows["rows"] == central.json()["rows"][1:]
+    assert "counts" not in rows
+
+    assert guest.get(base).status_code == 401
+    assert guest.get(f"{base}/summary").status_code == 401
+    chooser_summary = client.get(f"{base}/summary", params={"region": "EAST"}).json()
+    assert chooser_summary["with_purchases"] == 1
+    assert chooser_summary["without_purchases"] == 3
+    assert chooser_summary["options"]["age_range"] == ["Unknown"]
+    chooser = client.get(
+        base,
+        params={"region": "EAST", "activity": "all", "sort": "last_purchase", "page_size": 1},
+    ).json()
+    assert chooser["rows"][0]["household_id"] == "0010"
+    assert "result_count" not in chooser
+    inactive = client.get(
+        base, params={"activity": "without_purchases", "id": "20", "age_range": "Unknown"}
+    ).json()
+    assert inactive["rows"][0]["household_id"] == "0020"
+    assert inactive["rows"][0]["last_purchase"] is None
+    assert not client.get(base, params={"min_spend": "1000"}).json()["rows"]

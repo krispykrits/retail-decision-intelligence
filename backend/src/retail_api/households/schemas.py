@@ -9,7 +9,7 @@ from retail_api.dashboard.schemas import Region
 ASSIGNMENT_DEFAULT_ID = "10"
 
 
-class HistoryFilters(BaseModel):
+class PurchaseScope(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     start: date | None = None
@@ -20,6 +20,17 @@ class HistoryFilters(BaseModel):
         description="The final seven calendar dates of each month from August through December.",
     )
     year: int | None = Field(default=None, ge=1, le=9999)
+
+    @model_validator(mode="after")
+    def validate_window(self) -> Self:
+        if (self.preset is None) != (self.year is None):
+            raise ValueError("Select both the preset and a calendar year.")
+        if self.start and self.end and self.start > self.end:
+            raise ValueError("Start date must be on or before end date.")
+        return self
+
+
+class HistoryFilters(PurchaseScope):
     page: int = Field(default=1, ge=1, le=10_000_000)
     page_size: int = Field(default=50, ge=1, le=200)
     sort: Literal["assignment"] = Field(
@@ -30,13 +41,26 @@ class HistoryFilters(BaseModel):
         ),
     )
 
-    @model_validator(mode="after")
-    def validate_window(self) -> Self:
-        if (self.preset is None) != (self.year is None):
-            raise ValueError("Select both the preset and a calendar year.")
-        if self.start and self.end and self.start > self.end:
-            raise ValueError("Start date must be on or before end date.")
-        return self
+
+class ChooserCriteria(PurchaseScope):
+    id: str | None = Field(default=None, pattern=r"^[0-9]{1,32}$")
+    activity: Literal["with_purchases", "without_purchases", "all"] = "with_purchases"
+    loyalty: Literal["Y", "N"] | None = None
+    min_spend: Decimal | None = Field(default=None, max_digits=18, decimal_places=4)
+    min_baskets: int | None = Field(default=None, ge=0, le=2**31 - 1)
+    purchased_since: date | None = None
+    age_range: str | None = Field(default=None, min_length=1, max_length=80)
+    income_range: str | None = Field(default=None, min_length=1, max_length=80)
+    household_size: str | None = Field(default=None, min_length=1, max_length=80)
+
+
+class ChooserFilters(ChooserCriteria):
+    sort: Literal["household_id", "loyalty_flag", "last_purchase", "basket_count", "net_spend"] = (
+        "household_id"
+    )
+    direction: Literal["asc", "desc"] = "asc"
+    page: int = Field(default=1, ge=1, le=10_000_000)
+    page_size: int = Field(default=5, ge=1, le=100)
 
 
 class DataVersions(BaseModel):
@@ -85,9 +109,46 @@ class PurchaseLine(BaseModel):
     year: int
 
 
-class PurchaseHistory(BaseModel):
+class PurchaseSummary(BaseModel):
     household_id: str
-    filters: HistoryFilters
     counts: HistoryCounts
     source: DataVersions
+
+
+class PurchaseRows(BaseModel):
+    household_id: str
+    filters: HistoryFilters
+    source: DataVersions
     rows: list[PurchaseLine]
+
+
+class PurchaseHistory(PurchaseRows):
+    counts: HistoryCounts
+
+
+class HouseholdChoice(BaseModel):
+    household_id: str
+    loyalty_flag: Literal["Y", "N", "Unknown"]
+    last_purchase: date | None
+    basket_count: int
+    net_spend: Decimal
+
+
+class ChooserOptions(BaseModel):
+    age_range: list[str]
+    income_range: list[str]
+    household_size: list[str]
+
+
+class ChooserSummary(BaseModel):
+    source: DataVersions
+    with_purchases: int
+    without_purchases: int
+    result_count: int
+    options: ChooserOptions
+
+
+class HouseholdChoices(BaseModel):
+    filters: ChooserFilters
+    source: DataVersions
+    rows: list[HouseholdChoice]

@@ -12,6 +12,9 @@ from retail_api.households.schemas import (
     HouseholdProfile,
     PurchaseHistory,
     PurchaseLine,
+    PurchaseRows,
+    PurchaseScope,
+    PurchaseSummary,
 )
 from retail_api.imports.queries import revision
 from retail_api.imports.schema_v1 import household_fields, households, products, transactions
@@ -50,8 +53,8 @@ def read_versions(db: sa.Connection) -> DataVersions:
     return DataVersions(households=household, transactions=transaction, products=product)
 
 
-def purchase_conditions(household_id: str, filters: HistoryFilters) -> list[sa.ColumnElement[bool]]:
-    conditions = [transactions.c.household_id == household_id]
+def purchase_scope(filters: PurchaseScope) -> list[sa.ColumnElement[bool]]:
+    conditions: list[sa.ColumnElement[bool]] = []
     if filters.start:
         conditions.append(PURCHASE_DATE >= filters.start)
     if filters.end:
@@ -125,43 +128,57 @@ class HouseholdReads:
         return HouseholdProfile(
             household_id=household_id,
             **demographics(household),
-            counts=self.counts(purchase_conditions(household_id, HistoryFilters())),
+            counts=self.counts([transactions.c.household_id == household_id]),
             source=self.source,
         )
 
-    def history(self, entry: str, filters: HistoryFilters) -> PurchaseHistory:
+    def summary(self, entry: str, filters: PurchaseScope) -> PurchaseSummary:
         household_id = self.find(entry)["household_id"]
-        conditions = purchase_conditions(household_id, filters)
-        counts = self.counts(conditions)
-        offset = (filters.page - 1) * filters.page_size
-        rows: list[PurchaseLine] = []
-        if offset < counts.result_count:
-            statement = (
-                sa.select(
-                    *SORT_COLUMNS,
-                    products.c.brand_type,
-                    products.c.natural_organic_flag,
-                    transactions.c.store_region,
-                    transactions.c.spend,
-                    transactions.c.units,
-                    transactions.c.week_number,
-                    transactions.c.year,
-                )
-                .select_from(HISTORY_SOURCE)
-                .where(*conditions)
-                .order_by(*SORT_COLUMNS)
-                .offset(offset)
-                .limit(filters.page_size)
+        conditions = [transactions.c.household_id == household_id, *purchase_scope(filters)]
+        return PurchaseSummary(
+            household_id=household_id, counts=self.counts(conditions), source=self.source
+        )
+
+    def _page(self, household_id: str, filters: HistoryFilters) -> PurchaseRows:
+        conditions = [transactions.c.household_id == household_id, *purchase_scope(filters)]
+        statement = (
+            sa.select(
+                *SORT_COLUMNS,
+                products.c.brand_type,
+                products.c.natural_organic_flag,
+                transactions.c.store_region,
+                transactions.c.spend,
+                transactions.c.units,
+                transactions.c.week_number,
+                transactions.c.year,
             )
-            rows = [
-                PurchaseLine.model_validate(row) for row in self.db.execute(statement).mappings()
-            ]
-        return PurchaseHistory(
+            .select_from(HISTORY_SOURCE)
+            .where(*conditions)
+            .order_by(*SORT_COLUMNS)
+            .offset((filters.page - 1) * filters.page_size)
+            .limit(filters.page_size)
+        )
+        return PurchaseRows(
             household_id=household_id,
             filters=filters,
-            counts=counts,
             source=self.source,
-            rows=rows,
+            rows=[
+                PurchaseLine.model_validate(row) for row in self.db.execute(statement).mappings()
+            ],
+        )
+
+    def page(self, entry: str, filters: HistoryFilters) -> PurchaseRows:
+        return self._page(self.find(entry)["household_id"], filters)
+
+    def history(self, entry: str, filters: HistoryFilters) -> PurchaseHistory:
+        summary = self.summary(entry, filters)
+        page = self._page(summary.household_id, filters)
+        return PurchaseHistory(
+            household_id=page.household_id,
+            filters=page.filters,
+            source=page.source,
+            rows=page.rows,
+            counts=summary.counts,
         )
 
     def source_changed(self) -> bool:

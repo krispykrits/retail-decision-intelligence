@@ -8,7 +8,14 @@ import { TrendChart } from '../components/TrendChart'
 import { SessionContext } from '../auth/session'
 import { getDashboard, getDashboardTrend, type Dashboard } from '../api/dashboard'
 import { getForecastAccuracy, type AccuracyOverview } from '../api/forecastAccuracy'
-import { getHousehold, getPurchaseHistory, type HouseholdProfile } from '../api/households'
+import {
+  getChooserSummary,
+  getHousehold,
+  getHouseholdChoices,
+  getPurchaseRows,
+  getPurchaseSummary,
+  type HouseholdProfile,
+} from '../api/households'
 import { getRetention } from '../api/retention'
 import { getDatasets, getImportHistory, uploadCsv, type ImportResult } from '../api/imports'
 
@@ -63,7 +70,13 @@ const accuracy: AccuracyOverview = {
 }
 vi.mocked(getForecastAccuracy).mockResolvedValue(accuracy)
 
-vi.mock('../api/households', () => ({ getHousehold: vi.fn(), getPurchaseHistory: vi.fn() }))
+vi.mock('../api/households', () => ({
+  getHousehold: vi.fn(),
+  getPurchaseRows: vi.fn(),
+  getPurchaseSummary: vi.fn(),
+  getHouseholdChoices: vi.fn(),
+  getChooserSummary: vi.fn(),
+}))
 
 const household: HouseholdProfile = {
   household_id: '0010',
@@ -86,10 +99,14 @@ const household: HouseholdProfile = {
   source: { households: 1, transactions: 1, products: 1 },
 }
 vi.mocked(getHousehold).mockResolvedValue({ profile: household })
-vi.mocked(getPurchaseHistory).mockImplementation(async (_id, filters) => ({
+vi.mocked(getPurchaseSummary).mockResolvedValue({
   household_id: household.household_id,
   source: household.source,
   counts: household.counts,
+})
+vi.mocked(getPurchaseRows).mockImplementation(async (_id, filters) => ({
+  household_id: household.household_id,
+  source: household.source,
   filters: { page: 1, page_size: 10, sort: 'assignment', ...filters },
   rows: [
     {
@@ -160,7 +177,7 @@ describe('workspace shell', () => {
 
     expect(await screen.findByRole('heading', { name: 'Household 0010' })).toBeVisible()
     expect(await screen.findByText('-$0.59')).toBeVisible()
-    expect(getPurchaseHistory).toHaveBeenLastCalledWith(
+    expect(getPurchaseRows).toHaveBeenLastCalledWith(
       '10',
       expect.objectContaining({ page: 1, preset: undefined }),
       expect.any(AbortSignal),
@@ -172,30 +189,105 @@ describe('workspace shell', () => {
     await user.click(screen.getByRole('button', { name: 'Apply filters' }))
     await screen.findByText('-$0.59')
     const scope = { preset: 'aug_dec_last_seven_days', region: 'EAST', year: 2018 }
-    expect(getPurchaseHistory).toHaveBeenLastCalledWith(
+    expect(getPurchaseRows).toHaveBeenLastCalledWith(
       '10',
       expect.objectContaining({ ...scope, page: 1 }),
       expect.any(AbortSignal),
     )
 
+    const summaryCalls = vi.mocked(getPurchaseSummary).mock.calls.length
+    const grid = screen.getByRole('region', { name: 'Purchase record rows' })
+    const originalPage = vi.mocked(getPurchaseRows).getMockImplementation()!
+    let resolvePage!: () => void
+    vi.mocked(getPurchaseRows).mockImplementationOnce(async (id, filters, signal) => {
+      const data = await originalPage(id, filters, signal)
+      return new Promise((resolve) => {
+        resolvePage = () => resolve(data)
+      })
+    })
     await user.click(screen.getByRole('button', { name: 'Next' }))
-    expect(await screen.findByText('00000002')).toBeVisible()
-    expect(getPurchaseHistory).toHaveBeenLastCalledWith(
+    expect(grid).toHaveAttribute('aria-busy', 'true')
+    expect(within(grid).getByText('-$0.59')).toBeVisible()
+    resolvePage()
+    expect(await within(grid).findByText('00000002')).toBeVisible()
+    expect(getPurchaseRows).toHaveBeenLastCalledWith(
       '10',
       expect.objectContaining({ ...scope, page: 2 }),
       expect.any(AbortSignal),
     )
+    expect(getPurchaseSummary).toHaveBeenCalledTimes(summaryCalls)
+
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: {
+        configurable: true,
+        value(this: HTMLDialogElement) {
+          this.open = true
+        },
+      },
+      close: {
+        configurable: true,
+        value(this: HTMLDialogElement) {
+          this.open = false
+        },
+      },
+    })
+    vi.mocked(getChooserSummary).mockResolvedValue({
+      source: household.source,
+      result_count: 6,
+      with_purchases: 6,
+      without_purchases: 1,
+      options: { age_range: [], income_range: [], household_size: [] },
+    })
+    vi.mocked(getHouseholdChoices).mockImplementation(async (filters) => ({
+      choices: {
+        source: household.source,
+        filters: {
+          activity: 'with_purchases',
+          sort: 'household_id',
+          direction: 'asc',
+          page: 1,
+          page_size: 5,
+          ...filters,
+        },
+        rows: [
+          {
+            household_id: '0020',
+            loyalty_flag: 'Y' as const,
+            last_purchase: null,
+            net_spend: '0',
+            basket_count: 0,
+          },
+        ],
+      },
+    }))
+    await user.click(screen.getByRole('button', { name: 'Change household' }))
+    let drawer = within(await screen.findByRole('dialog', { name: 'Choose a household' }))
+    await user.click(await drawer.findByRole('radio', { name: '0020' }))
+    await user.click(drawer.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Household 0010' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Change household' }))
+    drawer = within(await screen.findByRole('dialog', { name: 'Choose a household' }))
+    await drawer.findByText('6 households with purchases')
+    const chooserSummaryCalls = vi.mocked(getChooserSummary).mock.calls.length
+    await user.click(drawer.getByRole('button', { name: 'Next' }))
+    expect(getHouseholdChoices).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ...scope, page: 2 }),
+      expect.any(AbortSignal),
+    )
+    expect(getChooserSummary).toHaveBeenCalledTimes(chooserSummaryCalls)
 
     vi.mocked(getHousehold).mockResolvedValueOnce({
-      message: 'Household not found. Try another ID.',
+      profile: { ...household, household_id: '0020' },
     })
-    await user.clear(screen.getByLabelText('Household ID'))
-    await user.click(screen.getByRole('button', { name: 'Change household' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Enter a household ID')
-    await user.type(screen.getByLabelText('Household ID'), '0099')
-    await user.click(screen.getByRole('button', { name: 'Change household' }))
-    expect(await screen.findByText('Household not found. Try another ID.')).toBeVisible()
-    expect(getHousehold).toHaveBeenLastCalledWith('0099', expect.any(AbortSignal))
+    await user.click(await drawer.findByRole('radio', { name: '0020' }))
+    await user.click(drawer.getByRole('button', { name: 'Open household' }))
+    expect(await screen.findByRole('heading', { name: 'Household 0020' })).toBeVisible()
+    expect(getPurchaseRows).toHaveBeenLastCalledWith(
+      '0020',
+      expect.objectContaining({ ...scope, page: 1 }),
+      expect.any(AbortSignal),
+    )
   })
 
   it('shows purchase coverage and displays scores only after a completed check is selected', async () => {
