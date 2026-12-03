@@ -266,7 +266,7 @@ describe('workspace shell', () => {
     expect(getHouseholdChoices).toHaveBeenCalledTimes(rowCalls)
     expect(getChooserSummary).toHaveBeenCalledTimes(statsCalls)
 
-    const idSort = drawer.getByRole('button', { name: 'Household ID', exact: true })
+    const idSort = drawer.getByRole('button', { name: 'Household ID' })
     await user.click(idSort)
     expect(drawer.getAllByRole('radio')[0]).toHaveAccessibleName('0030')
     expect(drawer.getByRole('columnheader', { name: 'Household ID' })).toHaveAttribute(
