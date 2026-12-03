@@ -238,28 +238,31 @@ describe('workspace shell', () => {
       without_purchases: 1,
       options: { age_range: [], income_range: [], household_size: [] },
     })
-    vi.mocked(getHouseholdChoices).mockImplementation(async (filters) => ({
-      choices: {
-        source: household.source,
-        filters: {
-          activity: 'with_purchases',
-          sort: 'household_id',
-          direction: 'asc',
-          page: 1,
-          page_size: 5,
-          ...filters,
-        },
-        rows: [
-          {
-            household_id: '0020',
-            loyalty_flag: 'Y' as const,
-            last_purchase: null,
-            net_spend: '0',
-            basket_count: 0,
+    vi.mocked(getHouseholdChoices).mockImplementation(
+      async (filters): ReturnType<typeof getHouseholdChoices> => ({
+        choices: {
+          source: household.source,
+          filters: {
+            activity: 'with_purchases',
+            sort: 'household_id',
+            direction: 'asc',
+            page: 1,
+            page_size: 5,
+            ...filters,
+            min_spend: filters.min_spend == null ? undefined : String(filters.min_spend),
           },
-        ],
-      },
-    }))
+          rows: [
+            {
+              household_id: '0020',
+              loyalty_flag: 'Y' as const,
+              last_purchase: null,
+              net_spend: '0',
+              basket_count: 0,
+            },
+          ],
+        },
+      }),
+    )
     await user.click(screen.getByRole('button', { name: 'Change household' }))
     let drawer = within(await screen.findByRole('dialog', { name: 'Choose a household' }))
     await user.click(await drawer.findByRole('radio', { name: '0020' }))
