@@ -406,8 +406,7 @@ export function HouseholdChooser({
             </button>
           )}
           <p className="border-t border-line pt-3 text-xs text-muted">
-            Purchase activity uses positive-unit records. Net spend includes signed adjustments.
-            Your purchase-history date and region filters stay applied when you open a household.
+            Your date and region filters stay applied when you open a household.
           </p>
         </div>
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-4 sm:px-6">

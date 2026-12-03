@@ -82,7 +82,7 @@ def demographics(profile: sa.RowMapping) -> dict[str, Any]:
 class HouseholdReads:
     def __init__(self, db: sa.Connection) -> None:
         self.db = db
-        self.source = read_versions(db)
+        self._versions = read_versions(db)
 
     def find(self, entry: str) -> sa.RowMapping:
         fields = sa.select(HOUSEHOLD_ID, *(households.c[field] for field in household_fields))
@@ -129,15 +129,12 @@ class HouseholdReads:
             household_id=household_id,
             **demographics(household),
             counts=self.counts([transactions.c.household_id == household_id]),
-            source=self.source,
         )
 
     def summary(self, entry: str, filters: PurchaseScope) -> PurchaseSummary:
         household_id = self.find(entry)["household_id"]
         conditions = [transactions.c.household_id == household_id, *purchase_scope(filters)]
-        return PurchaseSummary(
-            household_id=household_id, counts=self.counts(conditions), source=self.source
-        )
+        return PurchaseSummary(household_id=household_id, counts=self.counts(conditions))
 
     def _page(self, household_id: str, filters: HistoryFilters) -> PurchaseRows:
         conditions = [transactions.c.household_id == household_id, *purchase_scope(filters)]
@@ -160,8 +157,6 @@ class HouseholdReads:
         )
         return PurchaseRows(
             household_id=household_id,
-            filters=filters,
-            source=self.source,
             rows=[
                 PurchaseLine.model_validate(row) for row in self.db.execute(statement).mappings()
             ],
@@ -175,11 +170,10 @@ class HouseholdReads:
         page = self._page(summary.household_id, filters)
         return PurchaseHistory(
             household_id=page.household_id,
-            filters=page.filters,
-            source=page.source,
+            filters=filters,
             rows=page.rows,
             counts=summary.counts,
         )
 
     def source_changed(self) -> bool:
-        return read_versions(self.db) != self.source
+        return read_versions(self.db) != self._versions

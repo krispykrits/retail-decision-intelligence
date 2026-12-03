@@ -96,18 +96,14 @@ const household: HouseholdProfile = {
     first_purchase_date: '2018-08-25',
     last_purchase_date: '2018-12-31',
   },
-  source: { households: 1, transactions: 1, products: 1 },
 }
 vi.mocked(getHousehold).mockResolvedValue({ profile: household })
 vi.mocked(getPurchaseSummary).mockResolvedValue({
   household_id: household.household_id,
-  source: household.source,
   counts: household.counts,
 })
 vi.mocked(getPurchaseRows).mockImplementation(async (_id, filters) => ({
   household_id: household.household_id,
-  source: household.source,
-  filters: { page: 1, page_size: 10, sort: 'assignment', ...filters },
   rows: [
     {
       line_id: filters.page ?? 1,
@@ -232,37 +228,24 @@ describe('workspace shell', () => {
       },
     })
     vi.mocked(getChooserSummary).mockResolvedValue({
-      source: household.source,
       result_count: 6,
       with_purchases: 6,
       without_purchases: 1,
       options: { age_range: [], income_range: [], household_size: [] },
     })
-    vi.mocked(getHouseholdChoices).mockImplementation(
-      async (filters): ReturnType<typeof getHouseholdChoices> => ({
-        choices: {
-          source: household.source,
-          filters: {
-            activity: 'with_purchases',
-            sort: 'household_id',
-            direction: 'asc',
-            page: 1,
-            page_size: 5,
-            ...filters,
-            min_spend: filters.min_spend == null ? undefined : String(filters.min_spend),
+    vi.mocked(getHouseholdChoices).mockResolvedValue({
+      choices: {
+        rows: [
+          {
+            household_id: '0020',
+            loyalty_flag: 'Y',
+            last_purchase: null,
+            net_spend: '0',
+            basket_count: 0,
           },
-          rows: [
-            {
-              household_id: '0020',
-              loyalty_flag: 'Y' as const,
-              last_purchase: null,
-              net_spend: '0',
-              basket_count: 0,
-            },
-          ],
-        },
-      }),
-    )
+        ],
+      },
+    })
     await user.click(screen.getByRole('button', { name: 'Change household' }))
     let drawer = within(await screen.findByRole('dialog', { name: 'Choose a household' }))
     await user.click(await drawer.findByRole('radio', { name: '0020' }))

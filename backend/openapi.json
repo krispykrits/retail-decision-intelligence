@@ -303,227 +303,6 @@
         "title": "Change",
         "type": "object"
       },
-      "ChooserFilters": {
-        "additionalProperties": false,
-        "properties": {
-          "activity": {
-            "default": "with_purchases",
-            "enum": [
-              "with_purchases",
-              "without_purchases",
-              "all"
-            ],
-            "title": "Activity",
-            "type": "string"
-          },
-          "age_range": {
-            "anyOf": [
-              {
-                "maxLength": 80,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Age Range"
-          },
-          "direction": {
-            "default": "asc",
-            "enum": [
-              "asc",
-              "desc"
-            ],
-            "title": "Direction",
-            "type": "string"
-          },
-          "end": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "End"
-          },
-          "household_size": {
-            "anyOf": [
-              {
-                "maxLength": 80,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Household Size"
-          },
-          "id": {
-            "anyOf": [
-              {
-                "pattern": "^[0-9]{1,32}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Id"
-          },
-          "income_range": {
-            "anyOf": [
-              {
-                "maxLength": 80,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Income Range"
-          },
-          "loyalty": {
-            "anyOf": [
-              {
-                "enum": [
-                  "Y",
-                  "N"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Loyalty"
-          },
-          "min_baskets": {
-            "anyOf": [
-              {
-                "maximum": 2147483647.0,
-                "minimum": 0.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Min Baskets"
-          },
-          "min_spend": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Min Spend"
-          },
-          "page": {
-            "default": 1,
-            "maximum": 10000000.0,
-            "minimum": 1.0,
-            "title": "Page",
-            "type": "integer"
-          },
-          "page_size": {
-            "default": 5,
-            "maximum": 100.0,
-            "minimum": 1.0,
-            "title": "Page Size",
-            "type": "integer"
-          },
-          "preset": {
-            "anyOf": [
-              {
-                "const": "aug_dec_last_seven_days",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The final seven calendar dates of each month from August through December.",
-            "title": "Preset"
-          },
-          "purchased_since": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Purchased Since"
-          },
-          "region": {
-            "anyOf": [
-              {
-                "enum": [
-                  "EAST",
-                  "CENTRAL",
-                  "WEST",
-                  "SOUTH"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region"
-          },
-          "sort": {
-            "default": "household_id",
-            "enum": [
-              "household_id",
-              "loyalty_flag",
-              "last_purchase",
-              "basket_count",
-              "net_spend"
-            ],
-            "title": "Sort",
-            "type": "string"
-          },
-          "start": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start"
-          },
-          "year": {
-            "anyOf": [
-              {
-                "maximum": 9999.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Year"
-          }
-        },
-        "title": "ChooserFilters",
-        "type": "object"
-      },
       "ChooserOptions": {
         "properties": {
           "age_range": {
@@ -565,9 +344,6 @@
             "title": "Result Count",
             "type": "integer"
           },
-          "source": {
-            "$ref": "#/components/schemas/DataVersions"
-          },
           "with_purchases": {
             "title": "With Purchases",
             "type": "integer"
@@ -578,7 +354,6 @@
           }
         },
         "required": [
-          "source",
           "with_purchases",
           "without_purchases",
           "result_count",
@@ -789,29 +564,6 @@
           "signals"
         ],
         "title": "Dashboard",
-        "type": "object"
-      },
-      "DataVersions": {
-        "properties": {
-          "households": {
-            "title": "Households",
-            "type": "integer"
-          },
-          "products": {
-            "title": "Products",
-            "type": "integer"
-          },
-          "transactions": {
-            "title": "Transactions",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "households",
-          "transactions",
-          "products"
-        ],
-        "title": "DataVersions",
         "type": "object"
       },
       "Dataset": {
@@ -1730,23 +1482,15 @@
       },
       "HouseholdChoices": {
         "properties": {
-          "filters": {
-            "$ref": "#/components/schemas/ChooserFilters"
-          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/HouseholdChoice"
             },
             "title": "Rows",
             "type": "array"
-          },
-          "source": {
-            "$ref": "#/components/schemas/DataVersions"
           }
         },
         "required": [
-          "filters",
-          "source",
           "rows"
         ],
         "title": "HouseholdChoices",
@@ -1962,9 +1706,6 @@
           "marital_status": {
             "title": "Marital Status",
             "type": "string"
-          },
-          "source": {
-            "$ref": "#/components/schemas/DataVersions"
           }
         },
         "required": [
@@ -1977,8 +1718,7 @@
           "household_composition",
           "household_size",
           "children",
-          "counts",
-          "source"
+          "counts"
         ],
         "title": "HouseholdProfile",
         "type": "object"
@@ -2859,16 +2599,12 @@
             },
             "title": "Rows",
             "type": "array"
-          },
-          "source": {
-            "$ref": "#/components/schemas/DataVersions"
           }
         },
         "required": [
           "household_id",
-          "filters",
-          "source",
           "rows",
+          "filters",
           "counts"
         ],
         "title": "PurchaseHistory",
@@ -2968,9 +2704,6 @@
       },
       "PurchaseRows": {
         "properties": {
-          "filters": {
-            "$ref": "#/components/schemas/HistoryFilters"
-          },
           "household_id": {
             "title": "Household Id",
             "type": "string"
@@ -2981,15 +2714,10 @@
             },
             "title": "Rows",
             "type": "array"
-          },
-          "source": {
-            "$ref": "#/components/schemas/DataVersions"
           }
         },
         "required": [
           "household_id",
-          "filters",
-          "source",
           "rows"
         ],
         "title": "PurchaseRows",
@@ -3003,15 +2731,11 @@
           "household_id": {
             "title": "Household Id",
             "type": "string"
-          },
-          "source": {
-            "$ref": "#/components/schemas/DataVersions"
           }
         },
         "required": [
           "household_id",
-          "counts",
-          "source"
+          "counts"
         ],
         "title": "PurchaseSummary",
         "type": "object"

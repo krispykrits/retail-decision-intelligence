@@ -866,66 +866,6 @@ export interface components {
             /** Percent */
             percent: string | null;
         };
-        /** ChooserFilters */
-        ChooserFilters: {
-            /**
-             * Activity
-             * @default with_purchases
-             * @enum {string}
-             */
-            activity: "with_purchases" | "without_purchases" | "all";
-            /** Age Range */
-            age_range?: string | null;
-            /**
-             * Direction
-             * @default asc
-             * @enum {string}
-             */
-            direction: "asc" | "desc";
-            /** End */
-            end?: string | null;
-            /** Household Size */
-            household_size?: string | null;
-            /** Id */
-            id?: string | null;
-            /** Income Range */
-            income_range?: string | null;
-            /** Loyalty */
-            loyalty?: ("Y" | "N") | null;
-            /** Min Baskets */
-            min_baskets?: number | null;
-            /** Min Spend */
-            min_spend?: string | null;
-            /**
-             * Page
-             * @default 1
-             */
-            page: number;
-            /**
-             * Page Size
-             * @default 5
-             */
-            page_size: number;
-            /**
-             * Preset
-             * @description The final seven calendar dates of each month from August through December.
-             */
-            preset?: "aug_dec_last_seven_days" | null;
-            /** Purchased Since */
-            purchased_since?: string | null;
-            /** Region */
-            region?: ("EAST" | "CENTRAL" | "WEST" | "SOUTH") | null;
-            /**
-             * Sort
-             * @default household_id
-             * @enum {string}
-             */
-            sort: "household_id" | "loyalty_flag" | "last_purchase" | "basket_count" | "net_spend";
-            /** Start */
-            start?: string | null;
-            /** Year */
-            year?: number | null;
-        };
         /** ChooserOptions */
         ChooserOptions: {
             /** Age Range */
@@ -940,7 +880,6 @@ export interface components {
             options: components["schemas"]["ChooserOptions"];
             /** Result Count */
             result_count: number;
-            source: components["schemas"]["DataVersions"];
             /** With Purchases */
             with_purchases: number;
             /** Without Purchases */
@@ -1016,15 +955,6 @@ export interface components {
             signals: components["schemas"]["Signals"];
             summary: components["schemas"]["Summary"];
             trend: components["schemas"]["Trend"];
-        };
-        /** DataVersions */
-        DataVersions: {
-            /** Households */
-            households: number;
-            /** Products */
-            products: number;
-            /** Transactions */
-            transactions: number;
         };
         /**
          * Dataset
@@ -1367,10 +1297,8 @@ export interface components {
         };
         /** HouseholdChoices */
         HouseholdChoices: {
-            filters: components["schemas"]["ChooserFilters"];
             /** Rows */
             rows: components["schemas"]["HouseholdChoice"][];
-            source: components["schemas"]["DataVersions"];
         };
         /** HouseholdPrediction */
         HouseholdPrediction: {
@@ -1440,7 +1368,6 @@ export interface components {
             loyalty_flag: "Y" | "N" | "Unknown";
             /** Marital Status */
             marital_status: string;
-            source: components["schemas"]["DataVersions"];
         };
         /** ImportCapabilities */
         ImportCapabilities: {
@@ -1753,7 +1680,6 @@ export interface components {
             household_id: string;
             /** Rows */
             rows: components["schemas"]["PurchaseLine"][];
-            source: components["schemas"]["DataVersions"];
         };
         /** PurchaseLine */
         PurchaseLine: {
@@ -1806,19 +1732,16 @@ export interface components {
         };
         /** PurchaseRows */
         PurchaseRows: {
-            filters: components["schemas"]["HistoryFilters"];
             /** Household Id */
             household_id: string;
             /** Rows */
             rows: components["schemas"]["PurchaseLine"][];
-            source: components["schemas"]["DataVersions"];
         };
         /** PurchaseSummary */
         PurchaseSummary: {
             counts: components["schemas"]["HistoryCounts"];
             /** Household Id */
             household_id: string;
-            source: components["schemas"]["DataVersions"];
         };
         /** ReadinessResponse */
         ReadinessResponse: {

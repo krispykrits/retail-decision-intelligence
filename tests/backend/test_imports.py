@@ -811,7 +811,9 @@ def test_household_purchase_history_preserves_keys_orders_duplicates_and_filters
     rows = client.get(f"{path}/rows", params={**filters, "page_size": 1, "page": 2}).json()
     assert summary["counts"] == central.json()["counts"]
     assert rows["rows"] == central.json()["rows"][1:]
-    assert "counts" not in rows
+    assert set(rows) == {"household_id", "rows"}
+    assert set(summary) == {"household_id", "counts"}
+    assert "source" not in profile.json()
 
     assert guest.get(base).status_code == 401
     assert guest.get(f"{base}/summary").status_code == 401
@@ -824,7 +826,8 @@ def test_household_purchase_history_preserves_keys_orders_duplicates_and_filters
         params={"region": "EAST", "activity": "all", "sort": "last_purchase", "page_size": 1},
     ).json()
     assert chooser["rows"][0]["household_id"] == "0010"
-    assert "result_count" not in chooser
+    assert set(chooser) == {"rows"}
+    assert "source" not in chooser_summary
     inactive = client.get(
         base, params={"activity": "without_purchases", "id": "20", "age_range": "Unknown"}
     ).json()

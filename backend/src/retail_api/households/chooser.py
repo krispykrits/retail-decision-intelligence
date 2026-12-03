@@ -107,8 +107,6 @@ def browse(reads: HouseholdReads, filters: ChooserFilters) -> HouseholdChoices:
         .limit(filters.page_size)
     )
     return HouseholdChoices(
-        filters=filters,
-        source=reads.source,
         rows=[
             HouseholdChoice.model_validate(row) for row in reads.db.execute(statement).mappings()
         ],
@@ -130,7 +128,6 @@ def summarize(reads: HouseholdReads, filters: ChooserCriteria) -> ChooserSummary
         for field in DEMOGRAPHICS:
             options[field].add(row[field] or "Unknown")
     return ChooserSummary(
-        source=reads.source,
         with_purchases=active,
         without_purchases=total - active,
         result_count=result_count[filters.activity],

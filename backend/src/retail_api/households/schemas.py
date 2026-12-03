@@ -89,7 +89,6 @@ class HouseholdProfile(BaseModel):
     household_size: str
     children: str
     counts: HistoryCounts
-    source: DataVersions
 
 
 class PurchaseLine(BaseModel):
@@ -112,17 +111,15 @@ class PurchaseLine(BaseModel):
 class PurchaseSummary(BaseModel):
     household_id: str
     counts: HistoryCounts
-    source: DataVersions
 
 
 class PurchaseRows(BaseModel):
     household_id: str
-    filters: HistoryFilters
-    source: DataVersions
     rows: list[PurchaseLine]
 
 
 class PurchaseHistory(PurchaseRows):
+    filters: HistoryFilters
     counts: HistoryCounts
 
 
@@ -141,7 +138,6 @@ class ChooserOptions(BaseModel):
 
 
 class ChooserSummary(BaseModel):
-    source: DataVersions
     with_purchases: int
     without_purchases: int
     result_count: int
@@ -149,6 +145,4 @@ class ChooserSummary(BaseModel):
 
 
 class HouseholdChoices(BaseModel):
-    filters: ChooserFilters
-    source: DataVersions
     rows: list[HouseholdChoice]

@@ -58,7 +58,7 @@ function HouseholdSelector({
             icon="/households"
             className="relative"
           >
-            Browse recorded household IDs and purchase activity.
+            Find a household by ID or shopping activity.
           </PanelHeading>
           {profile && (
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
@@ -258,7 +258,7 @@ function PurchaseRecords({
   update: (page: number, size: number) => void
 }) {
   const total = summary?.counts.result_count ?? 0
-  const first = ((data?.filters.page ?? page) - 1) * (data?.filters.page_size ?? pageSize) + 1
+  const first = (page - 1) * pageSize + 1
   const last = Math.max(1, Math.ceil(total / pageSize))
   return (
     <Panel aria-labelledby="purchase-records">
@@ -268,12 +268,8 @@ function PurchaseRecords({
         icon="/baskets"
         className="relative"
       >
-        Joined household, transaction, and product records. Repeated lines and signed adjustments
-        are retained. Totals cover all matching lines across pages.
+        See what this household bought and spent. The totals include every matching purchase.
       </PanelHeading>
-      <p className="my-3 text-sm text-muted">
-        Order: Household → Basket → Date → Product → Department → Commodity
-      </p>
       <DataTable
         columns={columns}
         className="whitespace-nowrap"
@@ -408,8 +404,11 @@ export function PurchaseHistoryPage() {
     [householdId, scope],
   )
   const loadRows = useCallback(
-    (signal: AbortSignal) =>
-      getPurchaseRows(householdId, { ...scope, page, page_size: pageSize }, signal),
+    async (signal: AbortSignal) => ({
+      data: await getPurchaseRows(householdId, { ...scope, page, page_size: pageSize }, signal),
+      scope,
+      householdId,
+    }),
     [householdId, scope, page, pageSize],
   )
   const profileRequest = useRequest(loadProfile)
@@ -420,12 +419,11 @@ export function PurchaseHistoryPage() {
   const summary = summaryRequest.result?.data
   const previousRows = rowsRequest.previousData
   const rows =
-    rowsRequest.result?.data ??
-    (previousRows?.household_id === profile?.household_id &&
-    Object.entries(scope).every(
-      ([key, value]) => (previousRows?.filters[key as keyof PurchaseScope] ?? undefined) === value,
-    )
-      ? previousRows
+    rowsRequest.result?.data?.data ??
+    (!rowsRequest.result &&
+    previousRows?.householdId === householdId &&
+    previousRows.scope === scope
+      ? previousRows.data
       : undefined)
   const filterKey = JSON.stringify([householdId, start, end, region, preset, year])
   const selectedFilters: PurchaseFilters = { start, end, region, preset, year, page_size: pageSize }
@@ -503,14 +501,6 @@ export function PurchaseHistoryPage() {
             pageSize={pageSize}
             update={(next, size) => apply({ ...selectedFilters, page: next, page_size: size })}
           />
-          {summary && (
-            <p className="rounded-lg bg-nav-selected px-3 py-2 text-sm text-nav">
-              Observed data · Households, Transactions, and Products
-              {summary.counts.first_purchase_date &&
-                summary.counts.last_purchase_date &&
-                ` · ${dateLabel(summary.counts.first_purchase_date)} – ${dateLabel(summary.counts.last_purchase_date)}`}
-            </p>
-          )}
         </>
       )}
     </div>
