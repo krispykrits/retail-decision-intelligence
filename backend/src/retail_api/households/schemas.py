@@ -48,6 +48,8 @@ class DataVersions(BaseModel):
 class HistoryCounts(BaseModel):
     result_count: int
     basket_count: int
+    net_spend: Decimal = Field(description="Signed spend across all matching lines.")
+    net_units: int = Field(description="Signed units across all matching lines.")
     first_purchase_date: date | None
     last_purchase_date: date | None
 

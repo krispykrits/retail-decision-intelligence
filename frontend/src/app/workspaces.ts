@@ -4,6 +4,11 @@ export const retentionPath = `${customerIntelligencePath}/retention`
 export const forecastStudioPath = '/forecast'
 export const forecastEvidencePath = `${forecastStudioPath}/evidence`
 export const household360Path = '/households'
+export const householdPurchaseHistoryPath = `${household360Path}/:householdId/purchases`
+
+export function householdPurchasePath(id: string) {
+  return `${household360Path}/${encodeURIComponent(id)}/purchases`
+}
 export const dataOperationsPath = '/data'
 
 export const workspaces = [
@@ -36,7 +41,7 @@ export const workspaces = [
   {
     path: household360Path,
     title: 'Household 360',
-    description: 'Household search and purchase history.',
+    description: 'Review the purchase records behind household spending.',
   },
   {
     path: dataOperationsPath,

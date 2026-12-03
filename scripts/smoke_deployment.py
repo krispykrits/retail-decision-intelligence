@@ -40,6 +40,7 @@ def check_deployment(base_url: str, *, security: bool = False) -> None:
         "/forecast/evidence",
         "/households",
         "/households/001994",
+        "/households/0010/purchases",
         "/data",
     ]:
         request = Request(f"{base_url}{path}", headers={"Accept": "text/html"})

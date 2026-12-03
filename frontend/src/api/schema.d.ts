@@ -1120,6 +1120,16 @@ export interface components {
             first_purchase_date: string | null;
             /** Last Purchase Date */
             last_purchase_date: string | null;
+            /**
+             * Net Spend
+             * @description Signed spend across all matching lines.
+             */
+            net_spend: string;
+            /**
+             * Net Units
+             * @description Signed units across all matching lines.
+             */
+            net_units: number;
             /** Result Count */
             result_count: number;
         };

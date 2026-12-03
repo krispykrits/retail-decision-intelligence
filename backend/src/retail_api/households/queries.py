@@ -1,5 +1,6 @@
 from calendar import monthrange
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 import sqlalchemy as sa
@@ -99,10 +100,12 @@ class HouseholdReads:
 
     def counts(self, conditions: list[sa.ColumnElement[bool]]) -> HistoryCounts:
         # The transaction foreign keys guarantee that every counted row joins to both dimensions.
-        count, baskets, first, last = self.db.execute(
+        count, baskets, spend, units, first, last = self.db.execute(
             sa.select(
                 sa.func.count(),
                 sa.func.count(sa.distinct(transactions.c.basket_id)),
+                sa.func.sum(transactions.c.spend),
+                sa.func.sum(sa.cast(transactions.c.units, sa.BigInteger)),
                 sa.func.min(PURCHASE_DATE),
                 sa.func.max(PURCHASE_DATE),
             ).where(*conditions)
@@ -110,6 +113,8 @@ class HouseholdReads:
         return HistoryCounts(
             result_count=count,
             basket_count=baskets,
+            net_spend=spend if spend is not None else Decimal("0.0000"),
+            net_units=units or 0,
             first_purchase_date=first,
             last_purchase_date=last,
         )

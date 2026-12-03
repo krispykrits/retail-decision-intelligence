@@ -15,13 +15,13 @@ export function AppShell() {
   const isDataOperations = useMatch(dataOperationsPath)
   const isCustomerIntelligence = useMatch(`${customerIntelligencePath}/*`)
   const isForecastStudio = useMatch(`${forecastStudioPath}/*`)
-  const isHouseholdDetail = useMatch(`${household360Path}/:householdId`)
+  const isHousehold360 = useMatch(`${household360Path}/*`)
   const hasWorkspaceHeader = Boolean(
     isCommandCenter ||
     isDataOperations ||
     isCustomerIntelligence ||
     isForecastStudio ||
-    isHouseholdDetail,
+    isHousehold360,
   )
   return (
     <div className="flex min-h-screen flex-col bg-canvas pt-13 font-sans text-ink md:flex-row md:pt-0">

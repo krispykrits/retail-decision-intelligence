@@ -1185,6 +1185,16 @@
             ],
             "title": "Last Purchase Date"
           },
+          "net_spend": {
+            "description": "Signed spend across all matching lines.",
+            "title": "Net Spend",
+            "type": "string"
+          },
+          "net_units": {
+            "description": "Signed units across all matching lines.",
+            "title": "Net Units",
+            "type": "integer"
+          },
           "result_count": {
             "title": "Result Count",
             "type": "integer"
@@ -1193,6 +1203,8 @@
         "required": [
           "result_count",
           "basket_count",
+          "net_spend",
+          "net_units",
           "first_purchase_date",
           "last_purchase_date"
         ],

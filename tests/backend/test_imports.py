@@ -799,6 +799,8 @@ def test_household_purchase_history_preserves_keys_orders_duplicates_and_filters
     assert {row["purchase_date"] for row in result["rows"]} == expected_dates
     central = client.get(path, params={**preset, "region": "CENTRAL", "end": "2018-08-25"})
     assert central.json()["counts"]["result_count"] == 2
+    assert central.json()["counts"]["net_spend"] == "-1.1800"
+    assert central.json()["counts"]["net_units"] == -2
     assert client.get(path, params={**preset, "year": 2019}).json()["counts"]["result_count"] == 1
     assert client.get(path, params={"preset": preset["preset"]}).status_code == 422
     assert client.get(path, params={"start": "2019-01-01", "end": "2018-01-01"}).status_code == 422

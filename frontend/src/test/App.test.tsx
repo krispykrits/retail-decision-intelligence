@@ -8,6 +8,7 @@ import { TrendChart } from '../components/TrendChart'
 import { SessionContext } from '../auth/session'
 import { getDashboard, getDashboardTrend, type Dashboard } from '../api/dashboard'
 import { getForecastAccuracy, type AccuracyOverview } from '../api/forecastAccuracy'
+import { getHousehold, getPurchaseHistory, type HouseholdProfile } from '../api/households'
 import { getRetention } from '../api/retention'
 import { getDatasets, getImportHistory, uploadCsv, type ImportResult } from '../api/imports'
 
@@ -62,6 +63,54 @@ const accuracy: AccuracyOverview = {
 }
 vi.mocked(getForecastAccuracy).mockResolvedValue(accuracy)
 
+vi.mock('../api/households', () => ({ getHousehold: vi.fn(), getPurchaseHistory: vi.fn() }))
+
+const household: HouseholdProfile = {
+  household_id: '0010',
+  loyalty_flag: 'Y',
+  age_range: 'Unknown',
+  marital_status: 'Unknown',
+  income_range: 'Unknown',
+  homeowner: 'Unknown',
+  household_composition: 'Unknown',
+  household_size: 'Unknown',
+  children: 'Unknown',
+  counts: {
+    result_count: 11,
+    basket_count: 2,
+    net_spend: '12.3400',
+    net_units: 5,
+    first_purchase_date: '2018-08-25',
+    last_purchase_date: '2018-12-31',
+  },
+  source: { households: 1, transactions: 1, products: 1 },
+}
+vi.mocked(getHousehold).mockResolvedValue({ profile: household })
+vi.mocked(getPurchaseHistory).mockImplementation(async (_id, filters) => ({
+  household_id: household.household_id,
+  source: household.source,
+  counts: household.counts,
+  filters: { page: 1, page_size: 10, sort: 'assignment', ...filters },
+  rows: [
+    {
+      line_id: filters.page ?? 1,
+      household_id: '0010',
+      basket_id: filters.page === 2 ? '00000002' : '00000001',
+      purchase_date: '2018-08-25',
+      product_id: '00000001',
+      department: 'FOOD',
+      commodity: 'PRODUCE',
+      brand_type: 'PRIVATE',
+      natural_organic_flag: 'N',
+      store_region: 'EAST',
+      spend: '-0.5900',
+      units: -1,
+      week_number: 34,
+      year: 2018,
+    },
+  ],
+}))
+
 vi.mock('../api/imports', () => ({
   getDatasets: vi.fn().mockResolvedValue([]),
   getImportHistory: vi.fn().mockResolvedValue([]),
@@ -101,6 +150,54 @@ const expectedRoutes = [
 ] as const
 
 describe('workspace shell', () => {
+  it('loads household 10, applies the date preset and pages through the joined rows', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/households']}>
+        <App />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Household 0010' })).toBeVisible()
+    expect(await screen.findByText('-$0.59')).toBeVisible()
+    expect(getPurchaseHistory).toHaveBeenLastCalledWith(
+      '10',
+      expect.objectContaining({ page: 1, preset: undefined }),
+      expect.any(AbortSignal),
+    )
+
+    await user.selectOptions(screen.getByLabelText('Date selection'), 'preset')
+    await user.selectOptions(screen.getByLabelText('Region'), 'EAST')
+    expect(screen.getByLabelText('Preset year')).toHaveValue(2018)
+    await user.click(screen.getByRole('button', { name: 'Apply filters' }))
+    await screen.findByText('-$0.59')
+    const scope = { preset: 'aug_dec_last_seven_days', region: 'EAST', year: 2018 }
+    expect(getPurchaseHistory).toHaveBeenLastCalledWith(
+      '10',
+      expect.objectContaining({ ...scope, page: 1 }),
+      expect.any(AbortSignal),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('00000002')).toBeVisible()
+    expect(getPurchaseHistory).toHaveBeenLastCalledWith(
+      '10',
+      expect.objectContaining({ ...scope, page: 2 }),
+      expect.any(AbortSignal),
+    )
+
+    vi.mocked(getHousehold).mockResolvedValueOnce({
+      message: 'Household not found. Try another ID.',
+    })
+    await user.clear(screen.getByLabelText('Household ID'))
+    await user.click(screen.getByRole('button', { name: 'Change household' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a household ID')
+    await user.type(screen.getByLabelText('Household ID'), '0099')
+    await user.click(screen.getByRole('button', { name: 'Change household' }))
+    expect(await screen.findByText('Household not found. Try another ID.')).toBeVisible()
+    expect(getHousehold).toHaveBeenLastCalledWith('0099', expect.any(AbortSignal))
+  })
+
   it('shows purchase coverage and displays scores only after a completed check is selected', async () => {
     const user = userEvent.setup()
     const check = {
