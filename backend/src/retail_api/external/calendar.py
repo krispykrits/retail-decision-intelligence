@@ -58,17 +58,21 @@ def download() -> bytes:
 
 
 def read_source(db: Connection) -> CalendarSource:
-    row = db.execute(sa.select(calendar_source).where(calendar_source.c.id == SOURCE_ID)).one()
+    row = db.execute(
+        sa.select(calendar_source).where(calendar_source.c.id == SOURCE_ID)
+    ).one_or_none()
+    version = row.version if row else None
+    failed = row is not None and row.failed
     return CalendarSource(
         name="U.S. Office of Personnel Management federal holiday calendar",
         source_url=SOURCE_URL,
         download_url=DOWNLOAD_URL,
         license="U.S. government schedule facts (public domain in the U.S.)",
-        version=row.version,
-        retrieved_at=row.retrieved_at.replace(tzinfo=UTC) if row.retrieved_at else None,
-        attempted_at=row.attempted_at.replace(tzinfo=UTC) if row.attempted_at else None,
-        status="unavailable" if row.version is None else "stale" if row.failed else "available",
-        covered_years=list(VERIFIED_YEARS) if row.version == VERSION else [],
+        version=version,
+        retrieved_at=row.retrieved_at.replace(tzinfo=UTC) if row and row.retrieved_at else None,
+        attempted_at=row.attempted_at.replace(tzinfo=UTC) if row and row.attempted_at else None,
+        status="unavailable" if version is None else "stale" if failed else "available",
+        covered_years=list(VERIFIED_YEARS) if version == VERSION else [],
     )
 
 
@@ -107,6 +111,19 @@ def refresh(engine: Engine) -> CalendarSource:
     except CalendarDownloadError:
         pass
     with engine.begin() as db:
+        existing = (
+            sa.select(calendar_source.c.id)
+            .where(calendar_source.c.id == SOURCE_ID)
+            .with_hint(calendar_source, "WITH (UPDLOCK, HOLDLOCK)", dialect_name="mssql")
+        )
+        # Initialize under the refresh identity. Lock the key range on SQL Server so
+        # simultaneous first refreshes cannot both insert the singleton.
+        db.execute(
+            calendar_source.insert().from_select(
+                ["id", "failed"],
+                sa.select(sa.literal(SOURCE_ID), sa.literal(False)).where(~existing.exists()),
+            )
+        )
         updated = db.execute(
             calendar_source.update()
             .where(

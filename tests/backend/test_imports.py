@@ -876,6 +876,10 @@ def test_external_calendar_matches_recorded_demand_and_keeps_last_good_refresh(
     with Session(client.app.state.database) as db, db.begin():
         db.scalars(select(Account)).one().is_superuser = True
     assert client.post(admin).status_code == 403
+    monkeypatch.setattr(calendar, "download", lambda: b"invalid archive")
+    first_attempt = client.post(admin, headers=headers).json()
+    assert first_attempt["status"] == "unavailable"
+    assert first_attempt["attempted_at"] and first_attempt["retrieved_at"] is None
     monkeypatch.setattr(calendar, "download", lambda: b"verified test payload")
     monkeypatch.setattr(
         calendar,
