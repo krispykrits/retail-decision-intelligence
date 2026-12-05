@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 
 from retail_api.accounts.schemas import ErrorResponse
+from retail_api.households import observed
 from retail_api.households.chooser import browse, summarize
 from retail_api.households.queries import AmbiguousHousehold, HouseholdNotFound, HouseholdReads
 from retail_api.households.schemas import (
@@ -14,6 +15,8 @@ from retail_api.households.schemas import (
     HistoryFilters,
     HouseholdChoices,
     HouseholdProfile,
+    HouseholdSummary,
+    HouseholdTrends,
     PurchaseHistory,
     PurchaseRows,
     PurchaseScope,
@@ -111,3 +114,17 @@ def purchase_history(
     id: HouseholdID, households: Households, filters: Annotated[HistoryFilters, Query()]
 ) -> PurchaseHistory:
     return households.history(id, filters)
+
+
+@router.get("/{id}/summary", summary="Read measured household activity with its observation window")
+def household_summary(
+    id: HouseholdID, households: Households, filters: Annotated[PurchaseScope, Query()]
+) -> HouseholdSummary:
+    return observed.summary(households, id, filters)
+
+
+@router.get("/{id}/trends", summary="Read monthly signed household activity with source evidence")
+def household_trends(
+    id: HouseholdID, households: Households, filters: Annotated[PurchaseScope, Query()]
+) -> HouseholdTrends:
+    return observed.trends(households, id, filters)

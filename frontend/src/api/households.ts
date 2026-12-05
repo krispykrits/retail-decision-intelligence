@@ -67,3 +67,25 @@ export async function getChooserSummary(query: ChooserCriteria, signal: AbortSig
   if (!data) throw new Error('Could not load chooser totals.')
   return data
 }
+
+export type HouseholdSummary = components['schemas']['HouseholdSummary']
+export type HouseholdTrends = components['schemas']['HouseholdTrends']
+
+export async function getHouseholdSummary(id: string, query: PurchaseScope, signal: AbortSignal) {
+  const { data } = await client.GET('/api/v1/households/{id}/summary', {
+    params: { path: { id }, query },
+    signal,
+  })
+  if (!data)
+    throw new Error('Could not load household summary. Check your date and region filters.')
+  return data
+}
+
+export async function getHouseholdTrends(id: string, query: PurchaseScope, signal: AbortSignal) {
+  const { data } = await client.GET('/api/v1/households/{id}/trends', {
+    params: { path: { id }, query },
+    signal,
+  })
+  if (!data) throw new Error('Could not load household trend. Check your date and region filters.')
+  return data
+}

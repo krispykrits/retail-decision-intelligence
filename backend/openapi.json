@@ -722,6 +722,29 @@
         "title": "Dashboard",
         "type": "object"
       },
+      "DataVersions": {
+        "properties": {
+          "households": {
+            "title": "Households",
+            "type": "integer"
+          },
+          "products": {
+            "title": "Products",
+            "type": "integer"
+          },
+          "transactions": {
+            "title": "Transactions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "households",
+          "transactions",
+          "products"
+        ],
+        "title": "DataVersions",
+        "type": "object"
+      },
       "Dataset": {
         "enum": [
           "households",
@@ -1822,6 +1845,103 @@
         "title": "HouseholdChoices",
         "type": "object"
       },
+      "HouseholdEvidence": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "definitions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {
+              "baskets": "Distinct basket IDs across all matching lines, including adjustments.",
+              "coverage": "Imported transaction date bounds across all households and regions; gaps are not proof of complete source coverage.",
+              "frequency": "Matching baskets divided by observation_days, multiplied by seven.",
+              "net_spend": "Sum of signed spend on matching transaction lines, including adjustments.",
+              "net_units": "Sum of signed units on matching transaction lines, including adjustments.",
+              "recency": "Calendar days from the last matching recorded transaction to as_of.",
+              "trend_baskets": "Baskets are distinct within each month. A basket spanning months counts once in each month, and once in the whole-window summary."
+            },
+            "title": "Definitions",
+            "type": "object"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/PurchaseScope"
+          },
+          "observation_days": {
+            "description": "Selected calendar days within imported data coverage.",
+            "title": "Observation Days",
+            "type": "integer"
+          },
+          "source_first_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source First Date"
+          },
+          "source_last_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Last Date"
+          },
+          "source_tables": {
+            "default": [
+              "households",
+              "transactions",
+              "products"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Tables",
+            "type": "array"
+          },
+          "source_versions": {
+            "$ref": "#/components/schemas/DataVersions"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationWindow"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "filters",
+          "windows",
+          "observation_days",
+          "as_of",
+          "source_first_date",
+          "source_last_date",
+          "source_versions"
+        ],
+        "title": "HouseholdEvidence",
+        "type": "object"
+      },
       "HouseholdPrediction": {
         "properties": {
           "age_range": {
@@ -2047,6 +2167,111 @@
           "counts"
         ],
         "title": "HouseholdProfile",
+        "type": "object"
+      },
+      "HouseholdSummary": {
+        "properties": {
+          "baskets_per_week": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baskets Per Week"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/HistoryCounts"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/HouseholdEvidence"
+          },
+          "household_id": {
+            "title": "Household Id",
+            "type": "string"
+          },
+          "recency_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recency Days"
+          }
+        },
+        "required": [
+          "household_id",
+          "counts",
+          "recency_days",
+          "baskets_per_week",
+          "evidence"
+        ],
+        "title": "HouseholdSummary",
+        "type": "object"
+      },
+      "HouseholdTrendBucket": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/HistoryCounts"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "observation_days": {
+            "title": "Observation Days",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "observation_days",
+          "counts"
+        ],
+        "title": "HouseholdTrendBucket",
+        "type": "object"
+      },
+      "HouseholdTrends": {
+        "properties": {
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/HouseholdTrendBucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/HouseholdEvidence"
+          },
+          "grain": {
+            "const": "month",
+            "default": "month",
+            "title": "Grain",
+            "type": "string"
+          },
+          "household_id": {
+            "title": "Household Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "household_id",
+          "buckets",
+          "evidence"
+        ],
+        "title": "HouseholdTrends",
         "type": "object"
       },
       "ImportCapabilities": {
@@ -2739,6 +2964,26 @@
         "title": "ModelType",
         "type": "string"
       },
+      "ObservationWindow": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "ObservationWindow",
+        "type": "object"
+      },
       "ObservedSpendLoyalty": {
         "properties": {
           "households": {
@@ -3080,6 +3325,80 @@
           "rows"
         ],
         "title": "PurchaseRows",
+        "type": "object"
+      },
+      "PurchaseScope": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "const": "aug_dec_last_seven_days",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The final seven calendar dates of each month from August through December.",
+            "title": "Preset"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "enum": [
+                  "EAST",
+                  "CENTRAL",
+                  "WEST",
+                  "SOUTH"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "title": "PurchaseScope",
         "type": "object"
       },
       "PurchaseSummary": {
@@ -7281,6 +7600,190 @@
         ]
       }
     },
+    "/api/v1/households/{id}/summary": {
+      "get": {
+        "operationId": "household_summary_api_v1_households__id__summary_get",
+        "parameters": [
+          {
+            "description": "Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10.",
+              "examples": [
+                "10",
+                "0010"
+              ],
+              "maxLength": 32,
+              "minLength": 1,
+              "pattern": "^[0-9]+$",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EAST",
+                    "CENTRAL",
+                    "WEST",
+                    "SOUTH"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "description": "The final seven calendar dates of each month from August through December.",
+            "in": "query",
+            "name": "preset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "aug_dec_last_seven_days",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The final seven calendar dates of each month from August through December.",
+              "title": "Preset"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An exact household ID is required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household data temporarily unavailable"
+          }
+        },
+        "summary": "Read measured household activity with its observation window",
+        "tags": [
+          "Households"
+        ]
+      }
+    },
     "/api/v1/households/{id}/transactions": {
       "get": {
         "description": "Without filters, returns all dates. The optional August\u2013December preset uses purchase dates for the selected year. Explicit date and region filters further narrow the results.",
@@ -7903,6 +8406,190 @@
           }
         },
         "summary": "Read purchase totals for all matching lines",
+        "tags": [
+          "Households"
+        ]
+      }
+    },
+    "/api/v1/households/{id}/trends": {
+      "get": {
+        "operationId": "household_trends_api_v1_households__id__trends_get",
+        "parameters": [
+          {
+            "description": "Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Exact imported ID, including leading zeroes. Unpadded input matches a padded ID if it has no exact match and exactly one padded candidate exists. The assignment initial view requests household 10.",
+              "examples": [
+                "10",
+                "0010"
+              ],
+              "maxLength": 32,
+              "minLength": 1,
+              "pattern": "^[0-9]+$",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "EAST",
+                    "CENTRAL",
+                    "WEST",
+                    "SOUTH"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "description": "The final seven calendar dates of each month from August through December.",
+            "in": "query",
+            "name": "preset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "aug_dec_last_seven_days",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The final seven calendar dates of each month from August through December.",
+              "title": "Preset"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9999,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdTrends"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "An exact household ID is required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Household data temporarily unavailable"
+          }
+        },
+        "summary": "Read monthly signed household activity with source evidence",
         "tags": [
           "Households"
         ]

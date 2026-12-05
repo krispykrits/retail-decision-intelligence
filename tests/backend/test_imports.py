@@ -957,3 +957,202 @@ def test_external_calendar_matches_recorded_demand_and_keeps_last_good_refresh(
     assert failure["status"] == "stale"
     assert failure["retrieved_at"]
     assert client.get(f"{public}/holidays").json()["holidays"] == holidays["holidays"]
+
+
+def test_household_profile_summary_and_trends_reconcile_raw_imports(signed_in: TestClient) -> None:
+    client = signed_in
+    engine = client.app.state.database
+    fixtures = [
+        (
+            Dataset.HOUSEHOLDS,
+            HOUSEHOLDS
+            + b"0010,Y,45-54,Married,50-74K,Owner,Two adults,2,null\n"
+            + b"0020,N,null,null,null,null,null,null,null\n"
+            + HOUSEHOLD.replace(b"0010", b"0030")
+            + HOUSEHOLD.replace(b"0010", b"000030"),
+        ),
+        (Dataset.PRODUCTS, PRODUCTS + PRODUCT),
+        (
+            Dataset.TRANSACTIONS,
+            TRANSACTIONS
+            + b"1,0010,2018-08-24,00000001,10,2,EAST,1,2018\n"
+            + b"2,0010,2018-08-25,00000001,5,1,EAST,1,2018\n"
+            + b"2,0010,2018-08-25,00000001,-1.25,-1,EAST,1,2018\n"
+            + b"3,0010,2018-08-31,00000001,-2,-1,CENTRAL,1,2018\n"
+            + b"3,0010,2018-09-24,00000001,4,2,WEST,1,2018\n"
+            + b"4,0010,2018-09-30,00000001,8,3,SOUTH,1,2018\n"
+            + b"5,0010,2018-12-31,00000001,7,1,EAST,1,2018\n",
+        ),
+    ]
+    for dataset, content in fixtures:
+        result = store.import_csv(engine, dataset, f"{dataset}.csv", BytesIO(content))
+        assert result.rejected == 0
+
+    with engine.connect() as db:
+        raw_profile = (
+            db.execute(select(households).where(households.c.household_id == "0010"))
+            .mappings()
+            .one()
+        )
+        raw_lines = (
+            db.execute(select(transactions).where(transactions.c.household_id == "0010"))
+            .mappings()
+            .all()
+        )
+    profile = client.get("/api/v1/households/0010").json()
+    for field in (
+        "age_range",
+        "income_range",
+        "marital_status",
+        "household_size",
+        "household_composition",
+        "homeowner",
+        "children",
+        "loyalty_flag",
+    ):
+        assert profile[field] == (raw_profile[field] or "Unknown")
+    assert client.get("/api/v1/households/10").json() == profile
+
+    scopes = [
+        {},
+        {"start": "2018-08-25"},
+        {"end": "2018-08-25"},
+        {"start": "2018-08-25", "end": "2018-08-25"},
+        {"preset": "aug_dec_last_seven_days", "year": 2018},
+        {
+            "preset": "aug_dec_last_seven_days",
+            "year": 2018,
+            "start": "2018-08-26",
+            "end": "2018-09-25",
+            "region": "CENTRAL",
+        },
+        *({"region": region} for region in ("EAST", "CENTRAL", "WEST", "SOUTH")),
+        {"start": "2019-01-01"},
+        {"end": "2017-12-31"},
+    ]
+    for scope in scopes:
+        matching = []
+        for row in raw_lines:
+            day = row["purchase_date"]
+            if scope.get("start") and day.isoformat() < scope["start"]:
+                continue
+            if scope.get("end") and day.isoformat() > scope["end"]:
+                continue
+            if scope.get("region") and row["store_region"] != scope["region"]:
+                continue
+            if scope.get("preset"):
+                from calendar import monthrange
+
+                if (
+                    day.year != scope["year"]
+                    or day.month < 8
+                    or day.day < monthrange(day.year, day.month)[1] - 6
+                ):
+                    continue
+            matching.append(row)
+        response = client.get("/api/v1/households/0010/summary", params=scope)
+        assert response.status_code == 200, response.text
+        assert response.headers["cache-control"] == "no-store"
+        summary = response.json()
+        counts = summary["counts"]
+        assert counts["result_count"] == len(matching)
+        assert counts["basket_count"] == len({row["basket_id"] for row in matching})
+        assert Decimal(counts["net_spend"]) == sum((row["spend"] for row in matching), Decimal(0))
+        assert counts["net_units"] == sum(row["units"] for row in matching)
+        assert (
+            counts
+            == client.get("/api/v1/households/0010/transactions/summary", params=scope).json()[
+                "counts"
+            ]
+        )
+        trend = client.get("/api/v1/households/0010/trends", params=scope).json()
+        assert trend["evidence"] == summary["evidence"]
+        assert sum(
+            Decimal(bucket["counts"]["net_spend"]) for bucket in trend["buckets"]
+        ) == Decimal(counts["net_spend"])
+        assert (
+            sum(bucket["counts"]["net_units"] for bucket in trend["buckets"]) == counts["net_units"]
+        )
+        assert (
+            sum(bucket["counts"]["result_count"] for bucket in trend["buckets"])
+            == counts["result_count"]
+        )
+        for bucket in trend["buckets"]:
+            bucket_scope = {**scope, "start": bucket["start"], "end": bucket["end"]}
+            assert (
+                bucket["counts"]
+                == client.get(
+                    "/api/v1/households/0010/transactions/summary", params=bucket_scope
+                ).json()["counts"]
+            )
+        source = summary["evidence"]
+        days = sum(
+            (date.fromisoformat(w["end"]) - date.fromisoformat(w["start"])).days + 1
+            for w in source["windows"]
+        )
+        assert source["observation_days"] == days
+        assert source["source_versions"] == {"households": 1, "transactions": 1, "products": 1}
+        if days:
+            assert (
+                Decimal(summary["baskets_per_week"]) == Decimal(counts["basket_count"] * 7) / days
+            )
+        else:
+            assert summary["baskets_per_week"] is None
+        if matching:
+            last = max(row["purchase_date"] for row in matching)
+            assert counts["last_purchase_date"] == last.isoformat()
+            assert (
+                counts["first_purchase_date"]
+                == min(row["purchase_date"] for row in matching).isoformat()
+            )
+            assert summary["recency_days"] == (date.fromisoformat(source["as_of"]) - last).days
+        else:
+            assert summary["recency_days"] is None
+
+    preset = client.get(
+        "/api/v1/households/0010/summary",
+        params={"preset": "aug_dec_last_seven_days", "year": 2018},
+    ).json()
+    assert preset["evidence"]["observation_days"] == 35
+    assert len(preset["evidence"]["windows"]) == 5
+    inactive = client.get("/api/v1/households/0020/summary").json()
+    assert inactive["counts"]["result_count"] == 0
+    assert inactive["counts"]["net_units"] == 0
+    assert Decimal(inactive["counts"]["net_spend"]) == 0
+    assert inactive["recency_days"] is None
+    assert Decimal(inactive["baskets_per_week"]) == 0
+    empty_months = client.get("/api/v1/households/0020/trends").json()["buckets"]
+    assert len(empty_months) == 5
+    assert all(bucket["counts"]["result_count"] == 0 for bucket in empty_months)
+
+    guest = TestClient(client.app)
+    for endpoint in ("summary", "trends"):
+        path = f"/api/v1/households/0010/{endpoint}"
+        assert guest.get(path).status_code == 401
+        for bad in (
+            {"start": "bad"},
+            {"start": "2019-01-01", "end": "2018-01-01"},
+            {"region": "OTHER"},
+            {"preset": "aug_dec_last_seven_days"},
+            {"year": 2018},
+            {"page": 1},
+        ):
+            assert client.get(path, params=bad).status_code == 422
+        assert client.get(f"/api/v1/households/30/{endpoint}").status_code == 409
+        assert client.get(f"/api/v1/households/9999/{endpoint}").status_code == 404
+        assert client.get(f"/api/v1/households/bad/{endpoint}").status_code == 422
+
+
+def test_household_observed_activity_without_imported_transactions(signed_in: TestClient) -> None:
+    client = signed_in
+    store.import_csv(
+        client.app.state.database,
+        Dataset.HOUSEHOLDS,
+        "households.csv",
+        BytesIO(HOUSEHOLDS + HOUSEHOLD),
+    )
+    summary = client.get("/api/v1/households/0010/summary").json()
+    assert summary["counts"]["result_count"] == summary["evidence"]["observation_days"] == 0
+    assert summary["baskets_per_week"] is summary["recency_days"] is None
+    assert summary["evidence"]["windows"] == []
+    assert client.get("/api/v1/households/0010/trends").json()["buckets"] == []

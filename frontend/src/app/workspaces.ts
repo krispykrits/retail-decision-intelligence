@@ -4,6 +4,10 @@ export const retentionPath = `${customerIntelligencePath}/retention`
 export const forecastStudioPath = '/forecast'
 export const forecastEvidencePath = `${forecastStudioPath}/evidence`
 export const household360Path = '/households'
+export const householdProfileRoute = `${household360Path}/:householdId/profile`
+export function householdProfilePath(id: string) {
+  return `${household360Path}/${encodeURIComponent(id)}/profile`
+}
 export const householdPurchaseHistoryPath = `${household360Path}/:householdId/purchases`
 
 export function householdPurchasePath(id: string) {
