@@ -14,7 +14,11 @@ coverage/
 *.tsbuildinfo
 .data/
 data/
+/The_Complete_Retail_Journey_Sample/
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
 *.log
 .terraform/
 *.tfstate*

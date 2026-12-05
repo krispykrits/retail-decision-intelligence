@@ -34,6 +34,29 @@ make format     # format code
 make contracts  # regenerate API types after API changes
 ```
 
+## Household 360
+
+Open **Household 360**, then select **Profile & Summary** to inspect imported
+household attributes and observed shopping activity. Both household views share
+**Change household** and retain the selected household, dates, region, and date
+preset when navigating. Missing demographic values display as **Unknown**.
+
+Authenticated `GET /api/v1/households/{id}/summary` and `/trends` accept the same
+scope as purchase history. Net spend and units retain negative adjustments;
+baskets count distinct matching basket IDs. Recency measures days since the last
+matching recorded transaction through the effective observation end, rather than
+today. Frequency is matching baskets divided by selected calendar days, times
+seven. The observation window is clipped to imported transaction date bounds
+across all households and regions; the August–December preset counts only its
+selected days. These bounds do not guarantee complete source coverage.
+
+Responses include effective windows, denominators, source revisions, and metric
+definitions. Monthly trends include zero-activity months inside the window and
+link to matching purchase records. A basket spanning months counts in each month
+but only once in the whole-window summary. With no matching records, totals are
+zero and recency is unavailable; frequency is unavailable without an observation
+window. All activity is observed, with no inferred demographic claims.
+
 ## Customer model training and evaluation
 
 For local training, set the database in the repo-root `.env`:

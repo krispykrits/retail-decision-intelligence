@@ -10,6 +10,7 @@ import {
   forecastStudioPath,
   household360Path,
   householdPurchaseHistoryPath,
+  householdProfileRoute,
   retentionPath,
   workspaces,
   type Workspace,
@@ -26,6 +27,7 @@ import {
   ForecastAccuracyPage,
   ForecastEvidencePage,
 } from '../features/forecast-accuracy/ForecastAccuracyPage'
+import { HouseholdProfilePage } from '../features/households/HouseholdProfilePage'
 import { PurchaseHistoryPage } from '../features/households/PurchaseHistoryPage'
 import { HouseholdValuePage } from '../features/customer-value/HouseholdValuePage'
 
@@ -60,6 +62,7 @@ export function App() {
           />
           <Route path={forecastEvidencePath} element={<ForecastEvidencePage />} />
           <Route path={retentionPath} element={<RetentionPage />} />
+          <Route path={householdProfileRoute} element={<HouseholdProfilePage />} />
           <Route path={householdPurchaseHistoryPath} element={<PurchaseHistoryPage />} />
           <Route path={`${household360Path}/:householdId`} element={<HouseholdEngagementPage />} />
           <Route path="*" element={<NotFoundPage />} />
