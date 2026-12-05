@@ -82,7 +82,7 @@ def demographics(profile: sa.RowMapping) -> dict[str, Any]:
 class HouseholdReads:
     def __init__(self, db: sa.Connection) -> None:
         self.db = db
-        self._versions = read_versions(db)
+        self.versions = read_versions(db)
 
     def find(self, entry: str) -> sa.RowMapping:
         fields = sa.select(HOUSEHOLD_ID, *(households.c[field] for field in household_fields))
@@ -176,4 +176,4 @@ class HouseholdReads:
         )
 
     def source_changed(self) -> bool:
-        return read_versions(self.db) != self._versions
+        return read_versions(self.db) != self.versions

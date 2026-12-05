@@ -146,3 +146,58 @@ class ChooserSummary(BaseModel):
 
 class HouseholdChoices(BaseModel):
     rows: list[HouseholdChoice]
+
+
+class ObservationWindow(BaseModel):
+    start: date
+    end: date
+
+
+class HouseholdEvidence(BaseModel):
+    filters: PurchaseScope
+    windows: list[ObservationWindow]
+    observation_days: int = Field(
+        description="Selected calendar days within imported data coverage."
+    )
+    as_of: date | None
+    source_first_date: date | None
+    source_last_date: date | None
+    source_versions: DataVersions
+    source_tables: list[str] = ["households", "transactions", "products"]
+    definitions: dict[str, str] = {
+        "net_spend": "Sum of signed spend on matching transaction lines, including adjustments.",
+        "net_units": "Sum of signed units on matching transaction lines, including adjustments.",
+        "baskets": "Distinct basket IDs across all matching lines, including adjustments.",
+        "recency": "Calendar days from the last matching recorded transaction to as_of.",
+        "frequency": "Matching baskets divided by observation_days, multiplied by seven.",
+        "coverage": (
+            "Imported transaction date bounds across all households and regions; "
+            "gaps are not proof of complete source coverage."
+        ),
+        "trend_baskets": (
+            "Baskets are distinct within each month. A basket spanning months "
+            "counts once in each month, and once in the whole-window summary."
+        ),
+    }
+
+
+class HouseholdSummary(BaseModel):
+    household_id: str
+    counts: HistoryCounts
+    recency_days: int | None
+    baskets_per_week: Decimal | None
+    evidence: HouseholdEvidence
+
+
+class HouseholdTrendBucket(BaseModel):
+    start: date
+    end: date
+    observation_days: int
+    counts: HistoryCounts
+
+
+class HouseholdTrends(BaseModel):
+    household_id: str
+    grain: Literal["month"] = "month"
+    buckets: list[HouseholdTrendBucket]
+    evidence: HouseholdEvidence

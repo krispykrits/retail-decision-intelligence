@@ -1,13 +1,11 @@
-import { useCallback, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   getHousehold,
   getPurchaseRows,
   getPurchaseSummary,
-  type HouseholdProfile,
   type PurchaseFilters,
   type PurchaseRows,
-  type PurchaseScope,
   type PurchaseSummary,
 } from '../../api/households'
 import { useRequest } from '../../api/useRequest'
@@ -18,14 +16,12 @@ import { Skeleton } from '../../components/Skeleton'
 import { WorkspaceHeader } from '../../components/layout/WorkspaceHeader'
 import { dateLabel, moneyLabel, numberLabel } from '../../lib/format'
 import { HouseholdChooser } from './HouseholdChooser'
+import { useHouseholdScope } from './householdScope'
+import { HouseholdSelector, HouseholdScopeFilters, HouseholdTabs } from './HouseholdShared'
 
 const defaultHousehold = '10'
-const presetName = 'aug_dec_last_seven_days'
-const regions = ['EAST', 'CENTRAL', 'WEST', 'SOUTH'] as const
 const pageSizes = [10, 25, 50, 100]
 const control = 'w-full min-w-0 rounded-lg border border-field-line bg-surface px-3 py-2 text-sm'
-const label = 'grid min-w-0 gap-1 text-xs font-medium text-nav'
-const primary = 'rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-link'
 const secondary =
   'rounded-lg border border-field-line px-3 py-2 text-sm font-semibold text-link hover:bg-nav-hover disabled:opacity-50'
 const columns = {
@@ -36,179 +32,6 @@ const columns = {
   commodity: 'Commodity',
   units: 'Units',
   spend: 'Net spend',
-}
-
-function HouseholdSelector({
-  id,
-  profile,
-  change,
-}: {
-  id: string
-  profile?: HouseholdProfile
-  change: () => void
-}) {
-  return (
-    <Panel aria-labelledby="household-selection">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <PanelHeading
-            id="household-selection"
-            title={`Household ${profile?.household_id ?? id}`}
-            icon="/households"
-            className="relative"
-          >
-            Find a household by ID or shopping activity.
-          </PanelHeading>
-          {profile && (
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-              <span className="rounded-full bg-canvas px-2 py-0.5 font-semibold">
-                Loyalty{' '}
-                {profile.loyalty_flag === 'Y'
-                  ? '· Yes'
-                  : profile.loyalty_flag === 'N'
-                    ? '· No'
-                    : '· Unknown'}
-              </span>
-              <span>
-                {profile.counts.first_purchase_date
-                  ? `First recorded purchase ${dateLabel(profile.counts.first_purchase_date)}`
-                  : 'No recorded purchases'}
-              </span>
-            </p>
-          )}
-        </div>
-        <button type="button" className={secondary} onClick={change}>
-          Change household
-        </button>
-      </div>
-    </Panel>
-  )
-}
-
-function HistoryFilters({
-  applied,
-  suggestedYear,
-  apply,
-}: {
-  applied: PurchaseFilters
-  suggestedYear?: string
-  apply: (filters: PurchaseFilters) => void
-}) {
-  const [mode, setMode] = useState(
-    applied.preset ? 'preset' : applied.start || applied.end ? 'custom' : 'all',
-  )
-  const [error, setError] = useState('')
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const start = String(form.get('start') ?? '') || undefined
-    const end = String(form.get('end') ?? '') || undefined
-    if (start && end && start > end) {
-      setError('Start date must be on or before the end date.')
-      return
-    }
-    setError('')
-    apply({
-      region: regions.find((region) => region === form.get('region')),
-      start,
-      end,
-      preset: mode === 'preset' ? presetName : undefined,
-      year: mode === 'preset' ? Number(form.get('year')) : undefined,
-      page_size: applied.page_size,
-    })
-  }
-
-  return (
-    <Panel>
-      <form
-        aria-label="Purchase history filters"
-        onSubmit={submit}
-        className="flex flex-wrap items-end gap-3"
-      >
-        <label className={label}>
-          Region
-          <select name="region" className={control} defaultValue={applied.region ?? ''}>
-            <option value="">All regions</option>
-            {regions.map((region) => (
-              <option key={region}>{region}</option>
-            ))}
-          </select>
-        </label>
-        <label className={label}>
-          Date selection
-          <select
-            className={control}
-            value={mode}
-            onChange={(event) => {
-              setMode(event.target.value)
-              setError('')
-            }}
-          >
-            <option value="all">All recorded dates</option>
-            <option value="custom">Custom date range</option>
-            <option value="preset">Last 7 days of Aug–Dec</option>
-          </select>
-        </label>
-        {mode === 'custom' && (
-          <>
-            <label className={label}>
-              Start date
-              <input
-                type="date"
-                className={control}
-                name="start"
-                defaultValue={applied.start ?? ''}
-              />
-            </label>
-            <label className={label}>
-              End date
-              <input type="date" className={control} name="end" defaultValue={applied.end ?? ''} />
-            </label>
-          </>
-        )}
-        {mode === 'preset' && (
-          <label className={label}>
-            Preset year
-            <input
-              type="number"
-              className={control}
-              name="year"
-              required
-              min={1}
-              max={9999}
-              defaultValue={applied.year ?? suggestedYear}
-            />
-          </label>
-        )}
-        <button type="submit" className={primary}>
-          Apply filters
-        </button>
-        <button
-          type="button"
-          className={secondary}
-          onClick={(event) => {
-            event.currentTarget.form?.reset()
-            setMode('all')
-            setError('')
-            apply({ page_size: applied.page_size })
-          }}
-        >
-          Clear
-        </button>
-        {mode === 'preset' && (
-          <p className="basis-full text-xs text-muted">
-            Includes the final seven calendar days of each month from August through December.
-          </p>
-        )}
-        {error && (
-          <p className="basis-full text-sm text-error" role="alert">
-            {error}
-          </p>
-        )}
-      </form>
-    </Panel>
-  )
 }
 
 function HistorySummary({ data }: { data?: PurchaseSummary }) {
@@ -372,22 +195,8 @@ export function PurchaseHistoryPage() {
   const [search, setSearch] = useSearchParams()
   const navigate = useNavigate()
   const [chooserOpen, setChooserOpen] = useState(false)
-  const start = search.get('start') || undefined
-  const end = search.get('end') || undefined
-  const region = regions.find((entry) => entry === search.get('region'))
-  const yearEntry = Number(search.get('year'))
-  const year =
-    search.get('preset') === presetName &&
-    Number.isInteger(yearEntry) &&
-    yearEntry >= 1 &&
-    yearEntry <= 9999
-      ? yearEntry
-      : undefined
-  const preset = year ? presetName : undefined
-  const scope = useMemo<PurchaseScope>(
-    () => ({ start, end, region, preset, year }),
-    [start, end, region, preset, year],
-  )
+  const scope = useHouseholdScope(search)
+  const { start, end, region, preset, year } = scope
   const pageEntry = Number(search.get('page'))
   const page =
     Number.isSafeInteger(pageEntry) && pageEntry >= 1 && pageEntry <= 10000000 ? pageEntry : 1
@@ -441,11 +250,7 @@ export function PurchaseHistoryPage() {
   return (
     <div className="space-y-4">
       <WorkspaceHeader path={household360Path} />
-      <div className="overflow-x-auto border-b border-line">
-        <span className="inline-block border-b-2 border-brand px-3 py-2 text-sm font-semibold text-link">
-          Purchase History
-        </span>
-      </div>
+      <HouseholdTabs id={profile?.household_id ?? householdId} scope={scope} active="purchases" />
       <HouseholdSelector id={householdId} profile={profile} change={() => setChooserOpen(true)} />
       {chooserOpen && (
         <HouseholdChooser
@@ -486,7 +291,7 @@ export function PurchaseHistoryPage() {
       {!issue && !profileRequest.result?.error && (
         <>
           {!summaryRequest.result?.error && <HistorySummary data={summary} />}
-          <HistoryFilters
+          <HouseholdScopeFilters
             key={filterKey}
             applied={selectedFilters}
             suggestedYear={profile?.counts.last_purchase_date?.slice(0, 4)}
