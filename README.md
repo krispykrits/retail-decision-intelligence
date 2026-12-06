@@ -76,6 +76,10 @@ uv run --project backend --locked --group ml python -m ml.customer_models.train 
 # Publish evaluations and validated scores.
 uv run --project backend --locked --group ml python -m ml.customer_models.train \
   --artifact-dir ../rdi-model-artifacts
+
+# Train and save commodity forecasts and backtests to SQL.
+uv run --project backend --locked --group ml python -m ml.demand_forecasts.check \
+  --commodity PRODUCE --region CENTRAL
 ```
 
 For Azure SQL, set `RDI_SQL_SERVER=<server>.database.windows.net` and
@@ -84,7 +88,9 @@ For Azure SQL, set `RDI_SQL_SERVER=<server>.database.windows.net` and
 `--artifact-dir`.
 
 Use `--model clv` or `--model churn` to train one model. `--as-of YYYY-MM-DD`
-defaults to the latest imported date. Rerun after imports to refresh stale scores.
+defaults to the latest imported date. Rerun after imports to refresh results.
+For commodity forecasts, import the [OPM holiday calendar](docs/external-calendar.md)
+to include holiday inputs.
 
 View published evidence in the signed-in API docs at
 `/api/v1/customers/models/{model}/evaluation`.
@@ -107,22 +113,9 @@ Pass overrides as CLI flags. Each run records the effective values.
 | `--churn-tol` | `0.0001` | Solver convergence tolerance. |
 | `--churn-class-weight` | Equal weights | Pass `balanced` to weight classes by inverse frequency. |
 
-## Commodity forecast training
-
-Run `make migrate`, import the retail datasets, and use the same database as the
-app. Import the [OPM holiday calendar](docs/external-calendar.md) to include
-holiday inputs.
-
-```bash
-uv run --project backend --locked --group ml python -m ml.demand_forecasts.check \
-  --commodity PRODUCE --region CENTRAL
-```
-
-Omit `--region` for an all-regions forecast. Use `--all-commodities` instead
-of `--commodity` to train every commodity, or pass `--as-of YYYY-MM-DD` for a
-historical cutoff. The command saves 1–4 week forecasts and their backtest
-results to SQL. Rerun after transaction or product imports. See the
-[demand forecast API](docs/demand-forecast-api.md) for results and accuracy.
+Commodity forecast flags select scope. Use `--commodity NAME` or `--all-commodities`.
+Omit `--region` for all regions combined. Use `--as-of YYYY-MM-DD` for a historical
+cutoff. The default is the latest complete week.
 
 ## Container
 
