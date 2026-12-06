@@ -866,6 +866,7 @@ def test_external_calendar_matches_recorded_demand_and_keeps_last_good_refresh(
     admin = "/api/v1/admin/external/refresh"
     guest = TestClient(client.app)
     assert guest.get(f"{public}/impact").status_code == 401
+    assert guest.get(f"{public}/commodities").status_code == 401
     assert guest.post(admin).status_code == 401
     token = client.get("/api/v1/auth/csrf").json()["token"]
     headers = {"X-CSRF-Token": token}
@@ -901,6 +902,7 @@ def test_external_calendar_matches_recorded_demand_and_keeps_last_good_refresh(
         ).json()["inserted"]
         == 2
     )
+    assert client.get(f"{public}/commodities").json() == ["CLEANING", "PRODUCE"]
     observations = [
         ("11-13", 10),
         ("11-14", 40),

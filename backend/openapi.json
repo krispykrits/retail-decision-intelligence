@@ -6368,6 +6368,51 @@
         ]
       }
     },
+    "/api/v1/external/commodities": {
+      "get": {
+        "operationId": "commodities_api_v1_external_commodities_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Commodities Api V1 External Commodities Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "External factors temporarily unavailable"
+          }
+        },
+        "summary": "List imported commodity names",
+        "tags": [
+          "External Factors"
+        ]
+      }
+    },
     "/api/v1/external/holidays": {
       "get": {
         "operationId": "holidays_api_v1_external_holidays_get",

@@ -6,6 +6,7 @@ import {
   commandCenterPath,
   customerIntelligencePath,
   dataOperationsPath,
+  externalFactorsPath,
   forecastEvidencePath,
   forecastStudioPath,
   household360Path,
@@ -21,6 +22,7 @@ import { DataOperationsPage } from '../features/data-operations/DataOperationsPa
 import { CommandCenterPage } from '../features/dashboard/CommandCenterPage'
 
 import { CustomerValuePage } from '../features/customer-value/CustomerValuePage'
+import { ExternalFactorsPage } from '../features/external-factors/ExternalFactorsPage'
 import { RetentionPage } from '../features/retention/RetentionPage'
 import { HouseholdEngagementPage } from '../features/retention/HouseholdEngagementPage'
 import {
@@ -61,6 +63,7 @@ export function App() {
             element={<HouseholdValuePage />}
           />
           <Route path={forecastEvidencePath} element={<ForecastEvidencePage />} />
+          <Route path={externalFactorsPath} element={<ExternalFactorsPage />} />
           <Route path={retentionPath} element={<RetentionPage />} />
           <Route path={householdProfileRoute} element={<HouseholdProfilePage />} />
           <Route path={householdPurchaseHistoryPath} element={<PurchaseHistoryPage />} />

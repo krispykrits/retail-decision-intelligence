@@ -15,6 +15,7 @@ Refreshing identical data does not duplicate events. A failed refresh leaves the
 
 | Endpoint | Result |
 |---|---|
+| `GET /api/v1/external/commodities` | Imported commodity names for filtering |
 | `GET /api/v1/external/sources` | Source provenance, status and years covered |
 | `GET /api/v1/external/holidays?from_date=2018-08-17&to_date=2020-08-15` | Dated holidays and uncovered years |
 | `GET /api/v1/external/impact?from_date=2018-08-17&to_date=2020-08-15&commodity=PRODUCE&metric=units&window=3` | Daily recorded values, holiday markers, matched dates and differences |
