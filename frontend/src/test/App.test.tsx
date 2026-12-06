@@ -362,7 +362,7 @@ describe('workspace shell', () => {
       })
 
     render(
-      <MemoryRouter initialEntries={['/forecast']}>
+      <MemoryRouter initialEntries={['/forecast/accuracy']}>
         <App />
       </MemoryRouter>,
     )

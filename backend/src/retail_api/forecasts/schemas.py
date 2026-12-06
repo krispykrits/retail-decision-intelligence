@@ -163,3 +163,14 @@ class ForecastDriverRow(BaseModel):
 class ForecastDrivers(BaseModel):
     run: ForecastRunSummary
     weeks: list[ForecastDriverRow]
+
+
+class CommodityDemandRow(BaseModel):
+    commodity: str
+    units: int
+
+
+class CommodityDemand(BaseModel):
+    from_date: date | None
+    to_date: date | None
+    items: list[CommodityDemandRow]

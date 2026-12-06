@@ -8,8 +8,9 @@ from sqlalchemy.engine import Connection
 
 from retail_api.accounts.schemas import ErrorResponse
 from retail_api.forecasts.queries import accuracy_overview
-from retail_api.forecasts.runs import drivers, overview, run_by_id, series
+from retail_api.forecasts.runs import commodity_demand, drivers, overview, run_by_id, series
 from retail_api.forecasts.schemas import (
+    CommodityDemand,
     ForecastAccuracy,
     ForecastDrivers,
     ForecastHorizon,
@@ -84,7 +85,8 @@ def forecast_overview(
     description=(
         "Returns the newest cutoff for the commodity and region unless as_of is supplied. "
         "An as_of date matches the saved run for its most recent Sunday. "
-        "An optional horizon selects one of the saved one- through four-week forecasts."
+        "A run_id selects a specific saved run in this scope. An optional horizon selects one "
+        "of the saved one- through four-week forecasts."
     ),
 )
 def forecast_series(
@@ -94,8 +96,19 @@ def forecast_series(
     region: Region = None,
     horizon: ForecastHorizon | None = None,
     as_of: date | None = None,
+    run_id: UUID | None = None,
 ) -> ForecastSeries:
-    return read(request, response, lambda db: series(db, commodity, region, horizon, as_of))
+    return read(request, response, lambda db: series(db, commodity, region, horizon, as_of, run_id))
+
+
+@router.get(
+    "/commodity-demand",
+    summary="Rank recorded commodity units over the latest eight complete weeks",
+)
+def forecast_commodity_demand(
+    request: Request, response: Response, region: Region = None
+) -> CommodityDemand:
+    return read(request, response, lambda db: commodity_demand(db, region))
 
 
 def require_run(request: Request, response: Response, run_id: UUID) -> ForecastRun:

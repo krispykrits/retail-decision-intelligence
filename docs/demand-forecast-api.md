@@ -5,12 +5,13 @@ The API returns signed weekly commodity units, including returns and adjustments
 | Endpoint | Result |
 | --- | --- |
 | `GET /api/v1/forecasts/overview` | Commodity and region choices, coverage, and saved runs for the selected scope |
+| `GET /api/v1/forecasts/commodity-demand?region=CENTRAL` | Net units by commodity for the latest eight complete weeks |
 | `GET /api/v1/forecasts/series?commodity=PRODUCE&region=CENTRAL&horizon=4&as_of=2020-08-09` | Actual weeks through the saved cutoff, a separate forecast series, and the reason if no forecast qualifies |
 | `GET /api/v1/forecasts/accuracy?commodity=PRODUCE&region=CENTRAL&horizon=4&as_of=2020-08-09` | Rolling backtest points, residuals, and candidate and baseline errors. Use `check_id` to select a specific saved check |
 | `GET /api/v1/forecasts/runs/{id}` | Saved cutoff, data versions, forecasts, and evaluation |
 | `GET /api/v1/forecasts/drivers?commodity=PRODUCE&run_id={id}` | Recent demand, seasonal reference week, and covered OPM observances for each target week |
 
-Omit `region` for all regions. The `as_of` filter matches a saved run for the Sunday on or before the supplied date. The series uses the newest saved cutoff when the date is omitted. A transaction or product revision invalidates older results. Holiday provenance records the pinned calendar version used by the run.
+Omit `region` for all regions. The `as_of` filter matches a saved run for the Sunday on or before the supplied date. Use `run_id` on the series endpoint to select an exact saved run. Otherwise, the series uses the newest saved cutoff when the date is omitted. A transaction or product revision invalidates older results. Holiday provenance records the pinned calendar version used by the run.
 
 Run migrations, then run a forecast against the database the API reads. If OPM coverage is available, import it using the [external calendar API](external-calendar.md) before training.
 
