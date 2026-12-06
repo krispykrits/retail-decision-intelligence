@@ -34,12 +34,14 @@ export function TrendChart({
   ticks,
   format,
   referenceIndex,
+  plotClassName = 'max-w-lg',
 }: {
   label: string
   series: ChartSeries[]
   ticks: { index: number; label: string }[]
   format: (value: number) => string
   referenceIndex?: number
+  plotClassName?: string
 }) {
   const tooltipId = useId()
   const plot = useRef<SVGSVGElement>(null)
@@ -103,7 +105,7 @@ export function TrendChart({
 
   return (
     <figure>
-      <div className="relative mx-auto w-full max-w-lg">
+      <div className={`relative mx-auto w-full ${plotClassName}`}>
         <svg
           ref={plot}
           viewBox={`0 0 ${width} ${height}`}
@@ -277,7 +279,7 @@ export function TrendChart({
         {series.map((line) => (
           <li key={line.id} className="flex items-center gap-2">
             <span
-              className={`w-5 border-t-2 ${line.color ? `border-current ${line.color}` : line.dashed ? 'border-dashed border-muted' : 'border-brand'}`}
+              className={`w-5 border-t-2 ${line.dashed ? 'border-dashed' : ''} ${line.color ? `border-current ${line.color}` : line.dashed ? 'border-muted' : 'border-brand'}`}
               aria-hidden="true"
             />
             {line.label}

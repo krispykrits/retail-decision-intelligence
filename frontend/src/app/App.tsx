@@ -7,6 +7,7 @@ import {
   customerIntelligencePath,
   dataOperationsPath,
   externalFactorsPath,
+  forecastAccuracyPath,
   forecastEvidencePath,
   forecastStudioPath,
   household360Path,
@@ -29,6 +30,7 @@ import {
   ForecastAccuracyPage,
   ForecastEvidencePage,
 } from '../features/forecast-accuracy/ForecastAccuracyPage'
+import { DemandOutlookPage } from '../features/forecast-studio/DemandOutlookPage'
 import { HouseholdProfilePage } from '../features/households/HouseholdProfilePage'
 import { PurchaseHistoryPage } from '../features/households/PurchaseHistoryPage'
 import { HouseholdValuePage } from '../features/customer-value/HouseholdValuePage'
@@ -36,7 +38,7 @@ import { HouseholdValuePage } from '../features/customer-value/HouseholdValuePag
 const workspacePages: Partial<Record<Workspace['path'], typeof CommandCenterPage>> = {
   [commandCenterPath]: CommandCenterPage,
   [dataOperationsPath]: DataOperationsPage,
-  [forecastStudioPath]: ForecastAccuracyPage,
+  [forecastStudioPath]: DemandOutlookPage,
   [customerIntelligencePath]: CustomerValuePage,
   [household360Path]: PurchaseHistoryPage,
 }
@@ -62,6 +64,7 @@ export function App() {
             path={`${customerIntelligencePath}/households/:householdId`}
             element={<HouseholdValuePage />}
           />
+          <Route path={forecastAccuracyPath} element={<ForecastAccuracyPage />} />
           <Route path={forecastEvidencePath} element={<ForecastEvidencePage />} />
           <Route path={externalFactorsPath} element={<ExternalFactorsPage />} />
           <Route path={retentionPath} element={<RetentionPage />} />

@@ -3,6 +3,7 @@ export const customerIntelligencePath = '/customers'
 export const externalFactorsPath = `${customerIntelligencePath}/external-factors`
 export const retentionPath = `${customerIntelligencePath}/retention`
 export const forecastStudioPath = '/forecast'
+export const forecastAccuracyPath = `${forecastStudioPath}/accuracy`
 export const forecastEvidencePath = `${forecastStudioPath}/evidence`
 export const household360Path = '/households'
 export const householdProfileRoute = `${household360Path}/:householdId/profile`
