@@ -38,7 +38,7 @@ const workspacePages: Partial<Record<Workspace['path'], typeof CommandCenterPage
   [dataOperationsPath]: DataOperationsPage,
   [forecastStudioPath]: ForecastAccuracyPage,
   [customerIntelligencePath]: CustomerValuePage,
-  [household360Path]: PurchaseHistoryPage,
+  [household360Path]: HouseholdProfilePage,
 }
 
 export function App() {
