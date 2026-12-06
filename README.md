@@ -107,6 +107,23 @@ Pass overrides as CLI flags. Each run records the effective values.
 | `--churn-tol` | `0.0001` | Solver convergence tolerance. |
 | `--churn-class-weight` | Equal weights | Pass `balanced` to weight classes by inverse frequency. |
 
+## Commodity forecast training
+
+Run `make migrate`, import the retail datasets, and use the same database as the
+app. Import the [OPM holiday calendar](docs/external-calendar.md) to include
+holiday inputs.
+
+```bash
+uv run --project backend --locked --group ml python -m ml.demand_forecasts.check \
+  --commodity PRODUCE --region CENTRAL
+```
+
+Omit `--region` for an all-regions forecast. Use `--all-commodities` instead
+of `--commodity` to train every commodity, or pass `--as-of YYYY-MM-DD` for a
+historical cutoff. The command saves 1–4 week forecasts and their backtest
+results to SQL. Rerun after transaction or product imports. See the
+[demand forecast API](docs/demand-forecast-api.md) for results and accuracy.
+
 ## Container
 
 ```bash
