@@ -66,6 +66,7 @@ export function OutlookChart({
               ticks={ticks}
               referenceIndex={forecast.length ? lastActualIndex + 0.5 : undefined}
               plotClassName="max-w-3xl"
+              hideMissingTooltipValues
               series={[
                 {
                   id: 'observed',
@@ -76,6 +77,20 @@ export function OutlookChart({
                     label: dateFormat.format(Date.parse(week_start)),
                   })),
                 },
+                ...(baseline.length
+                  ? [
+                      {
+                        id: 'baseline',
+                        label: 'Seasonal baseline',
+                        dashed: true,
+                        points: baseline.map(({ week_start, inputs }) => ({
+                          index: indexOf(week_start),
+                          value: inputs.seasonal_reference_units,
+                          label: dateFormat.format(Date.parse(week_start)),
+                        })),
+                      },
+                    ]
+                  : []),
                 ...(forecast.length
                   ? [
                       {
@@ -86,20 +101,6 @@ export function OutlookChart({
                         points: forecast.map(({ week_start, forecast }) => ({
                           index: indexOf(week_start),
                           value: forecast,
-                          label: dateFormat.format(Date.parse(week_start)),
-                        })),
-                      },
-                    ]
-                  : []),
-                ...(baseline.length
-                  ? [
-                      {
-                        id: 'baseline',
-                        label: 'Seasonal baseline',
-                        dashed: true,
-                        points: baseline.map(({ week_start, inputs }) => ({
-                          index: indexOf(week_start),
-                          value: inputs.seasonal_reference_units,
                           label: dateFormat.format(Date.parse(week_start)),
                         })),
                       },

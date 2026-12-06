@@ -165,6 +165,7 @@ beforeEach(() => {
 
 describe('Demand Outlook', () => {
   it('shows observed, predicted and seasonal values with run evidence and holiday context', async () => {
+    const user = userEvent.setup()
     show()
     const chart = await screen.findByRole('group', { name: 'Observed and forecast weekly demand' })
     expect(within(chart).getByRole('button', { name: 'Observed, Jun 22, 110' })).toBeVisible()
@@ -172,6 +173,17 @@ describe('Demand Outlook', () => {
     expect(
       await within(chart).findByRole('button', { name: 'Seasonal baseline, Jun 29, 150' }),
     ).toBeVisible()
+    await user.hover(within(chart).getByRole('button', { name: 'Observed, Jun 22, 110' }))
+    const plot = within(screen.getByRole('figure'))
+    const observedTooltip = await plot.findByRole('tooltip')
+    expect(observedTooltip).toHaveTextContent('110')
+    expect(observedTooltip).not.toHaveTextContent(/Forecast|Seasonal baseline|Unavailable/)
+    await user.unhover(within(chart).getByRole('button', { name: 'Observed, Jun 22, 110' }))
+    await user.hover(within(chart).getByRole('button', { name: 'Forecast, Jun 29, 120' }))
+    const forecastTooltip = await plot.findByRole('tooltip')
+    expect(forecastTooltip).toHaveTextContent('120')
+    expect(forecastTooltip).toHaveTextContent('150')
+    expect(forecastTooltip).not.toHaveTextContent(/Observed|Unavailable/)
     expect(screen.getByText('12 units')).toBeVisible()
     expect(screen.getByText('11%')).toBeVisible()
     expect(screen.getByText(/Jun 15, 2020 – Jun 21, 2020/)).toBeVisible()

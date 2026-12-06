@@ -35,6 +35,7 @@ export function TrendChart({
   format,
   referenceIndex,
   plotClassName = 'max-w-lg',
+  hideMissingTooltipValues = false,
 }: {
   label: string
   series: ChartSeries[]
@@ -42,6 +43,7 @@ export function TrendChart({
   format: (value: number) => string
   referenceIndex?: number
   plotClassName?: string
+  hideMissingTooltipValues?: boolean
 }) {
   const tooltipId = useId()
   const plot = useRef<SVGSVGElement>(null)
@@ -98,6 +100,9 @@ export function TrendChart({
       point: line.points.find((point) => point.index === active),
     }))
     .sort((left, right) => Number(left.id === 'prior') - Number(right.id === 'prior'))
+  const tooltipPoints = hideMissingTooltipValues
+    ? activePoints.filter(({ point }) => point !== undefined)
+    : activePoints
   const current = activePoints.find((line) => line.id === 'current')?.point
   const prior = activePoints.find((line) => line.id === 'prior')?.point
   const difference = current && prior ? current.value - prior.value : undefined
@@ -247,7 +252,7 @@ export function TrendChart({
             }}
           >
             <dl className="space-y-1.5">
-              {activePoints.map(({ id, label, point }) => (
+              {tooltipPoints.map(({ id, label, point }) => (
                 <div key={id} className="flex items-start justify-between gap-2">
                   <dt>
                     <span className="font-semibold text-ink">{label}</span>
@@ -258,7 +263,9 @@ export function TrendChart({
                   </dd>
                 </div>
               ))}
-              {series.some(({ id }) => id === 'prior') && (
+              {(hideMissingTooltipValues
+                ? difference !== undefined
+                : series.some(({ id }) => id === 'prior')) && (
                 <div className="flex justify-between gap-2 border-t border-line pt-1.5 font-semibold text-ink">
                   <dt>Difference</dt>
                   <dd>
