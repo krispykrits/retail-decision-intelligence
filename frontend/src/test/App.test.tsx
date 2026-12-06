@@ -167,7 +167,7 @@ describe('workspace shell', () => {
     const user = userEvent.setup()
     render(
       <StrictMode>
-        <MemoryRouter initialEntries={['/households']}>
+        <MemoryRouter initialEntries={['/households/10/purchases']}>
           <App />
         </MemoryRouter>
       </StrictMode>,

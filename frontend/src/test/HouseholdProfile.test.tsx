@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getChooserSummary,
@@ -14,8 +14,7 @@ import {
   type HouseholdSummary,
 } from '../api/households'
 import { SessionContext } from '../auth/session'
-import { HouseholdProfilePage } from '../features/households/HouseholdProfilePage'
-import { PurchaseHistoryPage } from '../features/households/PurchaseHistoryPage'
+import { App } from '../app/App'
 
 vi.mock('../api/households', () => ({
   getHousehold: vi.fn(),
@@ -91,10 +90,7 @@ function show(path = '/households/0010/profile?region=EAST&start=2018-08-01&end=
     >
       <MemoryRouter initialEntries={[path]}>
         <HistoryButtons />
-        <Routes>
-          <Route path="/households/:householdId/profile" element={<HouseholdProfilePage />} />
-          <Route path="/households/:householdId/purchases" element={<PurchaseHistoryPage />} />
-        </Routes>
+        <App />
       </MemoryRouter>
     </SessionContext.Provider>,
   )
@@ -150,6 +146,25 @@ beforeEach(() => {
 })
 
 describe('Household Profile & Summary', () => {
+  it('opens Profile & Summary by default and keeps Purchase History accessible', async () => {
+    const user = userEvent.setup()
+    show('/households?region=EAST')
+    expect(await screen.findByRole('region', { name: 'Household profile' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Profile & Summary' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(getPurchaseRows).not.toHaveBeenCalled()
+    const purchases = screen.getByRole('link', { name: 'Purchase History' })
+    expect(purchases).toHaveAttribute('href', '/households/10/purchases?region=EAST')
+    await user.click(purchases)
+    expect(await screen.findByRole('heading', { name: 'Purchase records' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Purchase History' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+  })
+
   it('shows imported demographics, signed activity and scoped history links', async () => {
     const user = userEvent.setup()
     show()
