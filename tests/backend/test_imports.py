@@ -1158,3 +1158,85 @@ def test_household_observed_activity_without_imported_transactions(signed_in: Te
     assert summary["baskets_per_week"] is summary["recency_days"] is None
     assert summary["evidence"]["windows"] == []
     assert client.get("/api/v1/households/0010/trends").json()["buckets"] == []
+
+
+def test_forecast_run_api_uses_saved_cutoff_horizon_region_and_current_data(
+    signed_in: TestClient,
+) -> None:
+    from datetime import timedelta
+
+    from ml.demand_forecasts.check import run_check
+
+    client = signed_in
+    base = "/api/v1/forecasts"
+    with Session(client.app.state.database) as db, db.begin():
+        db.scalars(select(Account)).one().is_superuser = True
+    assert upload(client, "households", HOUSEHOLDS + HOUSEHOLD).status_code == 200
+    assert upload(client, "products", PRODUCTS + PRODUCT).status_code == 200
+    start = date(2019, 1, 7)
+    weeks = 74
+    rows = b"".join(
+        f"{index:08d},0010,{start + timedelta(days=index * 7)},00000001,"
+        f"{index + 15},{index + 15},CENTRAL,01,2019\n".encode()
+        for index in range(weeks)
+    )
+    # Establish the coverage through a Sunday while including a signed adjustment.
+    last = start + timedelta(days=weeks * 7 - 1)
+    rows += (
+        f"{weeks:08d},0010,{last},00000001,1,1,CENTRAL,01,2019\n"
+        f"{weeks + 1:08d},0010,{last},00000001,-2,-2,CENTRAL,01,2019\n"
+    ).encode()
+    assert upload(client, "transactions", TRANSACTIONS + rows).json()["inserted"] == weeks + 2
+    engine = client.app.state.database
+    historical = last - timedelta(weeks=4)
+    too_short = start + timedelta(weeks=9, days=6)
+    assert run_check(engine, "PRODUCE", "CENTRAL", (1, 1), historical) == "completed"
+    assert run_check(engine, "PRODUCE", "CENTRAL", (1, 1), too_short) == "insufficient_history"
+    assert run_check(engine, "PRODUCE", "CENTRAL", (1, 1)) == "completed"
+
+    scope = {"commodity": "PRODUCE", "region": "CENTRAL"}
+    guest = TestClient(client.app)
+    assert guest.get(f"{base}/overview", params=scope).status_code == 401
+    listing = client.get(f"{base}/overview", params=scope).json()["runs"]
+    assert [item["as_of"] for item in listing] == [str(last), str(historical), str(too_short)]
+    run_id = listing[0]["id"]
+    selected = client.get(f"{base}/runs/{run_id}").json()
+    assert len(selected["projection"]["points"]) == len(selected["evaluation"]["horizons"]) == 4
+
+    by_week = client.get(f"{base}/series", params={**scope, "horizon": 4, "as_of": str(historical)})
+    assert by_week.status_code == 200
+    payload = by_week.json()
+    assert payload["as_of"] == str(historical)
+    assert payload["run"]["id"] == listing[1]["id"]
+    assert payload["observed"][-1]["week_start"] == str(historical - timedelta(days=6))
+    assert payload["forecast"][0]["week_start"] == str(historical + timedelta(days=22))
+    assert [point["horizon"] for point in payload["forecast"]] == [4]
+    latest = client.get(f"{base}/series", params=scope).json()
+    assert latest["observed"][-1]["units"] == weeks + 13
+    assert latest["forecast"][0]["week_start"] == str(last + timedelta(days=1))
+    assert client.get(f"{base}/series", params={**scope, "horizon": 5}).status_code == 422
+    assert (
+        client.get(f"{base}/series", params={**scope, "as_of": str(too_short)}).json()["forecast"]
+        == []
+    )
+    assert client.get(f"{base}/series", params={"commodity": "PRODUCE"}).json()["run"] is None
+
+    accuracy = client.get(
+        f"{base}/accuracy", params={**scope, "as_of": str(historical), "horizon": 2}
+    ).json()
+    assert accuracy["selected"]["id"] == listing[1]["id"]
+    assert [row["horizon"] for row in accuracy["selected"]["evidence"]["horizons"]] == [2]
+    driver_data = client.get(
+        f"{base}/drivers", params={"commodity": "PRODUCE", "run_id": run_id}
+    ).json()
+    assert driver_data["weeks"][0]["week_start"] == latest["forecast"][0]["week_start"]
+    assert not driver_data["weeks"][0]["inputs"]["holiday_calendar_covered"]
+    assert (
+        client.get(f"{base}/drivers", params={"commodity": "BAKERY", "run_id": run_id}).status_code
+        == 404
+    )
+
+    update = f"{weeks + 8:08d},0010,{last + timedelta(days=1)},00000001,3,3,CENTRAL,01,2019\n"
+    assert upload(client, "transactions", TRANSACTIONS + update.encode()).json()["inserted"] == 1
+    assert client.get(f"{base}/runs/{run_id}").status_code == 404
+    assert client.get(f"{base}/series", params=scope).json()["forecast"] == []

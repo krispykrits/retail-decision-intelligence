@@ -5,11 +5,13 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
 from retail_api.forecasts.schema_v1 import accuracy_checks
+from retail_api.forecasts.schema_v2 import forecast_runs
 from retail_api.forecasts.schemas import (
     AccuracyCheck,
     AccuracyEvidence,
     AccuracyResult,
     ForecastAccuracy,
+    ForecastHorizon,
     ObservedWeek,
     PurchaseCoverage,
 )
@@ -41,8 +43,12 @@ class DemandQueries:
         start, end = self.db.execute(sa.select(first, last)).one()
         return start, end
 
-    def weekly_history(self) -> tuple[PurchaseCoverage, dict[date, int]]:
+    def weekly_history(self, as_of: date | None = None) -> tuple[PurchaseCoverage, dict[date, int]]:
         first, last = self.bounds()
+        if as_of is not None and last is not None:
+            last = min(as_of, last)
+        if first is not None and last is not None and last < first:
+            first = last = None
         coverage = PurchaseCoverage(
             first_purchase=first,
             last_purchase=last,
@@ -98,10 +104,17 @@ class DemandQueries:
         return {monday(day) for day in self.db.scalars(query)}
 
 
-def accuracy_overview(
-    db: Connection, commodity: str | None, region: str | None, check_id: UUID | None
-) -> ForecastAccuracy:
-    versions = transaction_product_versions(db)
+def cutoff(day: date) -> date:
+    """Latest Sunday on or before the requested date."""
+    days_since_sunday = (day.weekday() + 1) % 7
+    if day.toordinal() <= days_since_sunday:
+        raise ValueError("Choose a date with a completed weekly cutoff.")
+    return day - timedelta(days=days_since_sunday)
+
+
+def demand_scope(
+    db: Connection, commodity: str | None, region: str | None
+) -> tuple[list[str], list[str], str | None]:
     commodities = list(db.scalars(sa.select(COMMODITY).distinct().order_by(COMMODITY)))
     regions = list(db.scalars(sa.select(REGION).distinct().order_by(REGION)))
     if commodity is None:
@@ -110,17 +123,44 @@ def accuracy_overview(
         raise ValueError("Choose a recorded commodity.")
     if region is not None and region not in regions:
         raise ValueError("Choose a recorded region.")
-    coverage, totals = DemandQueries(db, commodity, region).weekly_history()
+    return commodities, regions, commodity
+
+
+def check_scope(
+    commodity: str, region: str | None, versions: tuple[int, int]
+) -> tuple[sa.ColumnElement[bool], ...]:
+    columns = accuracy_checks.c
+    return (
+        columns.commodity == commodity,
+        columns.region == (region or ""),
+        columns.transaction_version == versions[0],
+        columns.product_version == versions[1],
+    )
+
+
+def accuracy_overview(
+    db: Connection,
+    commodity: str | None,
+    region: str | None,
+    check_id: UUID | None,
+    horizon: ForecastHorizon | None = None,
+    as_of: date | None = None,
+) -> ForecastAccuracy:
+    versions = transaction_product_versions(db)
+    commodities, regions, commodity = demand_scope(db, commodity, region)
+    effective_date = cutoff(as_of) if as_of else None
+    coverage, totals = DemandQueries(db, commodity, region).weekly_history(effective_date)
     checks: list[AccuracyCheck] = []
     selected = None
     if commodity:
         columns = accuracy_checks.c
-        scope = (
-            columns.commodity == commodity,
-            columns.region == (region or ""),
-            columns.transaction_version == versions[0],
-            columns.product_version == versions[1],
-        )
+        scope = check_scope(commodity, region, versions)
+        if effective_date is not None:
+            scope += (
+                columns.id.in_(
+                    sa.select(forecast_runs.c.id).where(forecast_runs.c.as_of == effective_date)
+                ),
+            )
         checks = [
             AccuracyCheck(
                 id=row.id, checked_at=row.checked_at.replace(tzinfo=UTC), status=row.status
@@ -140,6 +180,11 @@ def accuracy_overview(
                 sa.select(accuracy_checks).where(*scope, columns.id == selected_id)
             ).one_or_none()
             if row is not None:
+                evidence = AccuracyEvidence.model_validate_json(row.evidence)
+                if horizon is not None:
+                    evidence.horizons = [
+                        result for result in evidence.horizons if result.horizon == horizon
+                    ]
                 selected = AccuracyResult(
                     id=row.id,
                     checked_at=row.checked_at.replace(tzinfo=UTC),
@@ -147,7 +192,7 @@ def accuracy_overview(
                     model_version=row.model_version,
                     transaction_version=row.transaction_version,
                     product_version=row.product_version,
-                    evidence=AccuracyEvidence.model_validate_json(row.evidence),
+                    evidence=evidence,
                 )
     if transaction_product_versions(db) != versions:
         raise RuntimeError("The purchase data changed while loading. Please retry.")

@@ -521,9 +521,80 @@ export interface paths {
         };
         /**
          * Read purchase history and saved accuracy checks
-         * @description Filters by commodity and store region. Defaults to the latest completed check. A selected check includes paired actual, candidate and seasonal baseline values for all evaluated horizons. Only checks from the current transaction and product revisions are available.
+         * @description Filters by commodity and store region. A selected check includes paired actual, candidate and seasonal baseline values for all evaluated horizons, or the requested horizon. An as_of date selects checks saved for its most recent complete Sunday. Only checks from the current transaction and product revisions are available.
          */
         get: operations["accuracy_api_v1_forecasts_accuracy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecasts/drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the observed demand and calendar inputs for a saved forecast */
+        get: operations["forecast_drivers_api_v1_forecasts_drivers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecasts/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List available purchase history and saved runs for a scope */
+        get: operations["forecast_overview_api_v1_forecasts_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecasts/runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a saved forecast and its rolling evaluation */
+        get: operations["forecast_run_api_v1_forecasts_runs__id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecasts/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read separately labeled actual and forecast weeks
+         * @description Returns the newest cutoff for the commodity and region unless as_of is supplied. An as_of date matches the saved run for its most recent Sunday. An optional horizon selects one of the saved one- through four-week forecasts.
+         */
+        get: operations["forecast_series_api_v1_forecasts_series_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -913,6 +984,8 @@ export interface components {
              * Format: date
              */
             forecast_cutoff: string;
+            /** Residual */
+            residual?: number | null;
             /**
              * Week Start
              * Format: date
@@ -1357,6 +1430,202 @@ export interface components {
             lower: number;
             /** Upper */
             upper: number;
+        };
+        /** ForecastDriverRow */
+        ForecastDriverRow: {
+            horizon: components["schemas"]["ForecastHorizon"];
+            inputs: components["schemas"]["ForecastInputs"];
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "ridge" | "seasonal_naive";
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
+        /** ForecastDrivers */
+        ForecastDrivers: {
+            run: components["schemas"]["ForecastRunSummary"];
+            /** Weeks */
+            weeks: components["schemas"]["ForecastDriverRow"][];
+        };
+        /**
+         * ForecastHorizon
+         * @enum {integer}
+         */
+        ForecastHorizon: 1 | 2 | 3 | 4;
+        /** ForecastInputs */
+        ForecastInputs: {
+            /** Holiday Calendar Covered */
+            holiday_calendar_covered: boolean;
+            /** Holidays */
+            holidays: components["schemas"]["Holiday"][];
+            /** Last Week Units */
+            last_week_units: number;
+            /** Seasonal Reference Units */
+            seasonal_reference_units: number;
+            /**
+             * Seasonal Reference Week
+             * Format: date
+             */
+            seasonal_reference_week: string;
+            /** Trailing Four Week Average */
+            trailing_four_week_average: number;
+        };
+        /** ForecastOverview */
+        ForecastOverview: {
+            /** Commodities */
+            commodities: string[];
+            /** Commodity */
+            commodity: string | null;
+            coverage: components["schemas"]["PurchaseCoverage"];
+            /** Region */
+            region: string | null;
+            /** Regions */
+            regions: string[];
+            /** Runs */
+            runs: components["schemas"]["ForecastRunSummary"][];
+        };
+        /** ForecastPoint */
+        ForecastPoint: {
+            /** Average Miss */
+            average_miss: number;
+            /** Baseline Average Miss */
+            baseline_average_miss: number;
+            /** Forecast */
+            forecast: number;
+            horizon: components["schemas"]["ForecastHorizon"];
+            inputs: components["schemas"]["ForecastInputs"];
+            /** Lower */
+            lower: number;
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "ridge" | "seasonal_naive";
+            /** Upper */
+            upper: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
+        /** ForecastProjection */
+        ForecastProjection: {
+            coverage: components["schemas"]["PurchaseCoverage"];
+            /** Points */
+            points?: components["schemas"]["ForecastPoint"][];
+        };
+        /** ForecastRun */
+        ForecastRun: {
+            /** As Of */
+            as_of: string | null;
+            /** Calendar Version */
+            calendar_version: string | null;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Commodity */
+            commodity: string;
+            evaluation: components["schemas"]["AccuracyEvidence"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Model Version */
+            model_version: string;
+            /** Product Version */
+            product_version: number;
+            projection: components["schemas"]["ForecastProjection"];
+            /** Region */
+            region: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "insufficient_history" | "failed";
+            /** Transaction Version */
+            transaction_version: number;
+        };
+        /** ForecastRunSummary */
+        ForecastRunSummary: {
+            /** As Of */
+            as_of: string | null;
+            /** Calendar Version */
+            calendar_version: string | null;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Commodity */
+            commodity: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Model Version */
+            model_version: string;
+            /** Product Version */
+            product_version: number;
+            /** Region */
+            region: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "insufficient_history" | "failed";
+            /** Transaction Version */
+            transaction_version: number;
+        };
+        /** ForecastSeries */
+        ForecastSeries: {
+            /** As Of */
+            as_of: string | null;
+            /** Commodity */
+            commodity: string;
+            /** Forecast */
+            forecast: components["schemas"]["ForecastWeek"][];
+            horizon: components["schemas"]["ForecastHorizon"] | null;
+            /** Observed */
+            observed: components["schemas"]["ObservedWeek"][];
+            /** Reason */
+            reason: string;
+            /** Region */
+            region: string | null;
+            run: components["schemas"]["ForecastRunSummary"] | null;
+        };
+        /** ForecastWeek */
+        ForecastWeek: {
+            /** Average Miss */
+            average_miss: number;
+            /** Baseline Average Miss */
+            baseline_average_miss: number;
+            /** Forecast */
+            forecast: number;
+            horizon: components["schemas"]["ForecastHorizon"];
+            /** Lower */
+            lower: number;
+            /**
+             * Model
+             * @enum {string}
+             */
+            model: "ridge" | "seasonal_naive";
+            /** Upper */
+            upper: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3715,6 +3984,8 @@ export interface operations {
                 commodity?: string | null;
                 region?: string | null;
                 check_id?: string | null;
+                horizon?: components["schemas"]["ForecastHorizon"] | null;
+                as_of?: string | null;
             };
             header?: never;
             path?: never;
@@ -3749,7 +4020,208 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Forecast accuracy temporarily unavailable */
+            /** @description Forecast data temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    forecast_drivers_api_v1_forecasts_drivers_get: {
+        parameters: {
+            query: {
+                commodity: string;
+                run_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastDrivers"];
+                };
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Forecast data temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    forecast_overview_api_v1_forecasts_overview_get: {
+        parameters: {
+            query?: {
+                commodity?: string | null;
+                region?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastOverview"];
+                };
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Forecast data temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    forecast_run_api_v1_forecasts_runs__id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastRun"];
+                };
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Forecast data temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    forecast_series_api_v1_forecasts_series_get: {
+        parameters: {
+            query: {
+                commodity: string;
+                region?: string | null;
+                horizon?: components["schemas"]["ForecastHorizon"] | null;
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastSeries"];
+                };
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Forecast data temporarily unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;
