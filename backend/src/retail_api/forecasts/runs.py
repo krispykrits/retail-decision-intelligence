@@ -1,14 +1,24 @@
-from datetime import UTC, date
+from datetime import UTC, date, timedelta
 from uuid import UUID
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection, RowMapping
 
-from retail_api.forecasts.queries import DemandQueries, check_scope, cutoff, demand_scope
+from retail_api.forecasts.queries import (
+    COMMODITY,
+    PURCHASE_DATE,
+    REGION,
+    DemandQueries,
+    check_scope,
+    cutoff,
+    demand_scope,
+)
 from retail_api.forecasts.schema_v1 import accuracy_checks
 from retail_api.forecasts.schema_v2 import forecast_runs
 from retail_api.forecasts.schemas import (
     AccuracyEvidence,
+    CommodityDemand,
+    CommodityDemandRow,
     ForecastDriverRow,
     ForecastDrivers,
     ForecastHorizon,
@@ -21,6 +31,7 @@ from retail_api.forecasts.schemas import (
     ObservedWeek,
 )
 from retail_api.imports.queries import transaction_product_versions
+from retail_api.imports.schema_v1 import products, transactions
 
 checks = accuracy_checks.c
 runs = forecast_runs.c
@@ -99,6 +110,7 @@ def series(
     region: str | None,
     horizon: ForecastHorizon | None,
     as_of: date | None,
+    run_id: UUID | None = None,
 ) -> ForecastSeries:
     versions = transaction_product_versions(db)
     demand_scope(db, commodity, region)
@@ -106,6 +118,8 @@ def series(
     query = run_summary.add_columns(runs.prediction, checks.evidence).where(
         *check_scope(commodity, region, versions)
     )
+    if run_id is not None:
+        query = query.where(checks.id == run_id)
     if effective_date is not None:
         query = query.where(runs.as_of == effective_date)
     row = (
@@ -128,13 +142,14 @@ def series(
         if run is not None
         else []
     )
-    reason = (
-        "Forecasts start after the saved cutoff."
-        if forecast
-        else run.evaluation.reason
-        if run is not None
-        else "No saved forecast matches this scope."
-    )
+    if forecast:
+        reason = "Forecasts start after the saved cutoff."
+    elif run is not None:
+        reason = run.evaluation.reason
+    elif run_id is not None or as_of is not None:
+        reason = "This forecast is unavailable for the selected filters or current purchase data."
+    else:
+        reason = "No saved forecast matches this scope and the current purchase data."
     check_versions(db, versions)
     return ForecastSeries(
         commodity=commodity,
@@ -148,6 +163,30 @@ def series(
         ],
         forecast=forecast,
     )
+
+
+def commodity_demand(db: Connection, region: str | None) -> CommodityDemand:
+    versions = transaction_product_versions(db)
+    if region is not None and not db.scalar(sa.select(REGION).where(REGION == region).limit(1)):
+        raise ValueError("Choose a recorded region.")
+    coverage, _ = DemandQueries(db, None, region).weekly_history()
+    first, last = coverage.first_complete_week, coverage.last_complete_week_end
+    if first is None or last is None:
+        return CommodityDemand(from_date=None, to_date=None, items=[])
+    start = max(first, last - timedelta(days=55))
+    total = sa.func.sum(sa.cast(transactions.c.units, sa.BigInteger))
+    query = (
+        sa.select(COMMODITY, total)
+        .select_from(transactions.join(products))
+        .where(PURCHASE_DATE.between(start, last))
+        .group_by(COMMODITY)
+        .order_by(total.desc(), COMMODITY)
+    )
+    if region is not None:
+        query = query.where(REGION == region)
+    items = [CommodityDemandRow(commodity=name, units=units) for name, units in db.execute(query)]
+    check_versions(db, versions)
+    return CommodityDemand(from_date=start, to_date=last, items=items)
 
 
 def drivers(run: ForecastRun) -> ForecastDrivers:

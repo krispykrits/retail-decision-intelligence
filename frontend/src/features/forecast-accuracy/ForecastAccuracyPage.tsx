@@ -1,71 +1,27 @@
 import { useCallback, useState } from 'react'
-import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
   getForecastAccuracy,
   type AccuracyOverview,
   type AccuracyScope,
 } from '../../api/forecastAccuracy'
 import { useRequest } from '../../api/useRequest'
-import { forecastEvidencePath, forecastStudioPath } from '../../app/workspaces'
+import { forecastAccuracyPath } from '../../app/workspaces'
 import { Panel } from '../../components/Panel'
 import { Skeleton } from '../../components/Skeleton'
 import { Icon } from '../../components/WorkspaceIcon'
-import { WorkspaceHeader } from '../../components/layout/WorkspaceHeader'
+import { ForecastHeader } from '../forecast-studio/ForecastHeader'
 import { dateLabel } from '../../lib/format'
 import { AccuracyTable, ForecastComparison, PurchaseHistory, Usability } from './AccuracyCards'
 import { horizonLabels } from './horizons'
 
 const grid = 'grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]'
 const field = 'w-full min-w-0 rounded-lg border border-field-line bg-surface px-3 py-2 text-sm'
-const sections = [
-  { label: 'Demand Outlook' },
-  { label: 'Scenario Explorer' },
-  { label: 'Forecast Accuracy', path: forecastStudioPath },
-  { label: 'Forecast Evidence', path: forecastEvidencePath },
-]
-
-function StudioHeader() {
-  const { search } = useLocation()
-  const base = 'shrink-0 border-b-2 px-3 py-2 text-sm'
-  return (
-    <>
-      <WorkspaceHeader path={forecastStudioPath} />
-      <nav
-        aria-label="Demand Forecasts sections"
-        className="flex gap-1 overflow-x-auto border-b border-line"
-      >
-        {sections.map(({ label, path }) =>
-          path ? (
-            <NavLink
-              key={label}
-              to={{ pathname: path, search }}
-              end
-              className={({ isActive }) =>
-                `${base} ${isActive ? 'border-brand font-semibold text-link' : 'border-transparent text-muted hover:text-link'}`
-              }
-            >
-              {label}
-            </NavLink>
-          ) : (
-            <span
-              key={label}
-              aria-disabled="true"
-              className={`${base} border-transparent text-muted`}
-            >
-              {label}
-            </span>
-          ),
-        )}
-      </nav>
-    </>
-  )
-}
-
 export function ForecastEvidencePage() {
   const { search } = useLocation()
   return (
     <div className="space-y-4">
-      <StudioHeader />
+      <ForecastHeader />
       <Panel>
         <h2 className="font-semibold">Forecast Evidence</h2>
         <p className="mt-2 text-sm text-muted">
@@ -73,7 +29,7 @@ export function ForecastEvidencePage() {
           to review the method, data versions and dates for a saved check.
         </p>
         <Link
-          to={{ pathname: forecastStudioPath, search }}
+          to={{ pathname: forecastAccuracyPath, search }}
           className="mt-3 inline-block text-sm font-semibold"
         >
           Back to Forecast Accuracy
@@ -255,7 +211,7 @@ export function ForecastAccuracyPage() {
 
   return (
     <div className="space-y-4">
-      <StudioHeader />
+      <ForecastHeader />
       {filters && (
         <AccuracyFilters
           key={JSON.stringify([search.toString(), filters.commodity, filters.region])}

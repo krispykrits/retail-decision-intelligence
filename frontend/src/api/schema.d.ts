@@ -532,6 +532,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forecasts/commodity-demand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rank recorded commodity units over the latest eight complete weeks */
+        get: operations["forecast_commodity_demand_api_v1_forecasts_commodity_demand_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forecasts/drivers": {
         parameters: {
             query?: never;
@@ -592,7 +609,7 @@ export interface paths {
         };
         /**
          * Read separately labeled actual and forecast weeks
-         * @description Returns the newest cutoff for the commodity and region unless as_of is supplied. An as_of date matches the saved run for its most recent Sunday. An optional horizon selects one of the saved one- through four-week forecasts.
+         * @description Returns the newest cutoff for the commodity and region unless as_of is supplied. An as_of date matches the saved run for its most recent Sunday. A run_id selects a specific saved run in this scope. An optional horizon selects one of the saved one- through four-week forecasts.
          */
         get: operations["forecast_series_api_v1_forecasts_series_get"];
         put?: never;
@@ -1144,6 +1161,22 @@ export interface components {
             active_only_in_previous: number;
             /** Previous Active */
             previous_active: number;
+        };
+        /** CommodityDemand */
+        CommodityDemand: {
+            /** From Date */
+            from_date: string | null;
+            /** Items */
+            items: components["schemas"]["CommodityDemandRow"][];
+            /** To Date */
+            to_date: string | null;
+        };
+        /** CommodityDemandRow */
+        CommodityDemandRow: {
+            /** Commodity */
+            commodity: string;
+            /** Units */
+            units: number;
         };
         /** Comparison */
         Comparison: {
@@ -4031,6 +4064,55 @@ export interface operations {
             };
         };
     };
+    forecast_commodity_demand_api_v1_forecasts_commodity_demand_get: {
+        parameters: {
+            query?: {
+                region?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommodityDemand"];
+                };
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Forecast data temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     forecast_drivers_api_v1_forecasts_drivers_get: {
         parameters: {
             query: {
@@ -4187,6 +4269,7 @@ export interface operations {
                 region?: string | null;
                 horizon?: components["schemas"]["ForecastHorizon"] | null;
                 as_of?: string | null;
+                run_id?: string | null;
             };
             header?: never;
             path?: never;

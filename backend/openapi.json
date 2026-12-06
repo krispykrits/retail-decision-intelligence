@@ -545,6 +545,66 @@
         "title": "Cohorts",
         "type": "object"
       },
+      "CommodityDemand": {
+        "properties": {
+          "from_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Date"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CommodityDemandRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "to_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Date"
+          }
+        },
+        "required": [
+          "from_date",
+          "to_date",
+          "items"
+        ],
+        "title": "CommodityDemand",
+        "type": "object"
+      },
+      "CommodityDemandRow": {
+        "properties": {
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "commodity",
+          "units"
+        ],
+        "title": "CommodityDemandRow",
+        "type": "object"
+      },
       "Comparison": {
         "properties": {
           "baseline_daily_average": {
@@ -7422,6 +7482,77 @@
         ]
       }
     },
+    "/api/v1/forecasts/commodity-demand": {
+      "get": {
+        "operationId": "forecast_commodity_demand_api_v1_forecasts_commodity_demand_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 7,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommodityDemand"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forecast data temporarily unavailable"
+          }
+        },
+        "summary": "Rank recorded commodity units over the latest eight complete weeks",
+        "tags": [
+          "Forecast Studio"
+        ]
+      }
+    },
     "/api/v1/forecasts/drivers": {
       "get": {
         "operationId": "forecast_drivers_api_v1_forecasts_drivers_get",
@@ -7650,7 +7781,7 @@
     },
     "/api/v1/forecasts/series": {
       "get": {
-        "description": "Returns the newest cutoff for the commodity and region unless as_of is supplied. An as_of date matches the saved run for its most recent Sunday. An optional horizon selects one of the saved one- through four-week forecasts.",
+        "description": "Returns the newest cutoff for the commodity and region unless as_of is supplied. An as_of date matches the saved run for its most recent Sunday. A run_id selects a specific saved run in this scope. An optional horizon selects one of the saved one- through four-week forecasts.",
         "operationId": "forecast_series_api_v1_forecasts_series_get",
         "parameters": [
           {
@@ -7713,6 +7844,23 @@
                 }
               ],
               "title": "As Of"
+            }
+          },
+          {
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
             }
           }
         ],

@@ -1197,6 +1197,13 @@ def test_forecast_run_api_uses_saved_cutoff_horizon_region_and_current_data(
     scope = {"commodity": "PRODUCE", "region": "CENTRAL"}
     guest = TestClient(client.app)
     assert guest.get(f"{base}/overview", params=scope).status_code == 401
+    assert guest.get(f"{base}/commodity-demand").status_code == 401
+    demand = client.get(f"{base}/commodity-demand", params={"region": "CENTRAL"}).json()
+    assert demand == {
+        "from_date": str(last - timedelta(days=55)),
+        "to_date": str(last),
+        "items": [{"commodity": "PRODUCE", "units": sum(range(weeks + 7, weeks + 15)) - 1}],
+    }
     listing = client.get(f"{base}/overview", params=scope).json()["runs"]
     assert [item["as_of"] for item in listing] == [str(last), str(historical), str(too_short)]
     run_id = listing[0]["id"]
@@ -1211,6 +1218,14 @@ def test_forecast_run_api_uses_saved_cutoff_horizon_region_and_current_data(
     assert payload["observed"][-1]["week_start"] == str(historical - timedelta(days=6))
     assert payload["forecast"][0]["week_start"] == str(historical + timedelta(days=22))
     assert [point["horizon"] for point in payload["forecast"]] == [4]
+    exact = client.get(f"{base}/series", params={**scope, "run_id": listing[1]["id"]}).json()
+    assert exact["run"]["id"] == listing[1]["id"]
+    assert exact["as_of"] == str(historical)
+    wrong_scope = client.get(
+        f"{base}/series", params={"commodity": "PRODUCE", "run_id": listing[1]["id"]}
+    ).json()
+    assert wrong_scope["run"] is None
+    assert wrong_scope["forecast"] == []
     latest = client.get(f"{base}/series", params=scope).json()
     assert latest["observed"][-1]["units"] == weeks + 13
     assert latest["forecast"][0]["week_start"] == str(last + timedelta(days=1))
