@@ -198,7 +198,9 @@ describe('Demand Outlook', () => {
     const requests = vi.mocked(getForecastSeries).mock.calls.length
     await user.selectOptions(screen.getByRole('combobox', { name: 'How far ahead' }), '2')
     await user.click(screen.getByRole('button', { name: 'Apply filters' }))
-    expect(await screen.findByText('Seasonal baseline · 150 units')).toBeVisible()
+    const evidence = screen.getByRole('region', { name: 'Forecast evidence' })
+    expect(await within(evidence).findByText('150 units')).toBeVisible()
+    expect(within(evidence).getByText('Seasonal baseline', { exact: true })).toBeVisible()
     expect(getForecastSeries).toHaveBeenCalledTimes(requests)
   })
 

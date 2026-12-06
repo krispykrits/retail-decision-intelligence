@@ -65,7 +65,7 @@ export function OutlookChart({
               format={numberLabel}
               ticks={ticks}
               referenceIndex={forecast.length ? lastActualIndex + 0.5 : undefined}
-              plotClassName="max-w-2xl"
+              plotClassName="max-w-3xl"
               series={[
                 {
                   id: 'observed',

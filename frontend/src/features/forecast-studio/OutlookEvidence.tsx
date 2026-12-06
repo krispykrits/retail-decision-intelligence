@@ -42,45 +42,64 @@ export function OutlookEvidence({
         cutoff.
       </PanelHeading>
       {point ? (
-        <dl className="mt-3 divide-y divide-line text-sm">
-          {[
-            ['Forecast week', dateLabel(point.week_start)],
-            [
-              'Selected forecast',
-              `${baseline ? 'Seasonal baseline' : 'Ridge regression'} · ${units(point.forecast)}`,
-            ],
-            ['Average weekly miss', units(point.average_miss)],
-            ['Seasonal baseline miss', units(point.baseline_average_miss)],
-            ['Estimated range', `${units(point.lower)} to ${units(point.upper)}`],
-            ...(evidence
-              ? [
-                  [
-                    'Overall error (WAPE)',
-                    overallError == null ? 'Unavailable' : `${numbers.format(overallError)}%`,
-                  ],
-                ]
-              : []),
-            ...(evidence && first && last
-              ? [
-                  [
-                    'Rolling backtest',
-                    `${dateLabel(first.week_start)} – ${dateAfter(last.week_start, 6)} · ${numberLabel(evidence.weeks_tested)} weeks`,
-                  ],
-                ]
-              : []),
-            ...(run ? [['Model version', run.model_version]] : []),
-          ].map(([label, value]) => (
-            <div key={label} className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-2">
-              <dt className="text-muted">{label}</dt>
-              <dd className="font-semibold wrap-anywhere tabular-nums">{value}</dd>
+        <>
+          <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2">
+            <div className="rounded-lg bg-canvas px-3 py-2">
+              <dt className="text-xs font-medium text-muted">
+                Forecast · Week of {dateLabel(point.week_start)}
+              </dt>
+              <dd className="mt-1 text-lg font-semibold text-ink tabular-nums">
+                {units(point.forecast)}
+              </dd>
+              <dd className="text-xs text-muted">
+                {baseline ? 'Seasonal baseline' : 'Ridge regression'}
+              </dd>
             </div>
-          ))}
-        </dl>
+            <div className="rounded-lg bg-canvas px-3 py-2">
+              <dt className="text-xs font-medium text-muted">Estimated range</dt>
+              <dd className="mt-1 text-lg font-semibold text-ink tabular-nums">
+                {numbers.format(point.lower)}–{units(point.upper)}
+              </dd>
+              <dd className="text-xs text-muted">Based on historical backtest errors</dd>
+            </div>
+            <div className="rounded-lg bg-canvas px-3 py-2">
+              <dt className="text-xs font-medium text-muted">Average weekly miss</dt>
+              <dd className="mt-1 text-lg font-semibold text-ink tabular-nums">
+                {units(point.average_miss)}
+              </dd>
+              <dd className="text-xs text-muted">
+                Seasonal baseline · {units(point.baseline_average_miss)}
+              </dd>
+            </div>
+          </dl>
+          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-3 text-sm">
+            {evidence && (
+              <div>
+                <dt className="text-xs text-muted">Overall error (WAPE)</dt>
+                <dd className="mt-1 font-semibold tabular-nums">
+                  {overallError == null ? 'Unavailable' : `${numbers.format(overallError)}%`}
+                </dd>
+              </div>
+            )}
+            {evidence && first && last && (
+              <div>
+                <dt className="text-xs text-muted">Rolling backtest</dt>
+                <dd className="mt-1 font-semibold tabular-nums">
+                  {dateLabel(first.week_start)} – {dateAfter(last.week_start, 6)} ·{' '}
+                  {numberLabel(evidence.weeks_tested)} weeks
+                </dd>
+              </div>
+            )}
+            {run && (
+              <div>
+                <dt className="text-xs text-muted">Model version</dt>
+                <dd className="mt-1 font-semibold wrap-anywhere">{run.model_version}</dd>
+              </div>
+            )}
+          </dl>
+        </>
       ) : (
         <p className="mt-3 text-sm text-muted">Choose a completed run to see forecast evidence.</p>
-      )}
-      {point && (
-        <p className="mt-2 text-xs text-muted">The range uses historical backtest errors.</p>
       )}
       {detailError && (
         <div className="mt-2 flex flex-wrap gap-2 text-sm">
@@ -114,7 +133,7 @@ export function PlanningContext({
   const point = run?.projection.points?.find((point) => point.horizon === horizon)
   const inputs = point?.inputs
   return (
-    <Panel aria-labelledby="outlook-context">
+    <Panel aria-labelledby="outlook-context" className="flex flex-col">
       <PanelHeading
         id="outlook-context"
         title="Planning context"
@@ -150,9 +169,11 @@ export function PlanningContext({
               : 'The seasonal baseline uses recorded demand from 52 weeks earlier.'}
           </p>
         )}
+      </div>
+      <div className="mt-auto pt-3">
         <Link
           to={{ pathname: externalFactorsPath, search: externalSearch }}
-          className="inline-block font-semibold text-link hover:underline"
+          className="inline-block text-sm font-semibold text-link hover:underline"
         >
           Review External Factors <span aria-hidden="true">→</span>
         </Link>

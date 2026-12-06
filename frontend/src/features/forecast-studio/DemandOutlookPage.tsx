@@ -148,7 +148,7 @@ function Outlook() {
               {status}
             </p>
           )}
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,2.45fr)]">
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,2.45fr)]">
             <CommodityQueue
               key={region ?? 'all'}
               data={queue.result?.data}
@@ -159,40 +159,38 @@ function Outlook() {
                 if (next !== commodity) apply({ commodity: next, region }, horizon)
               }}
             />
-            <div className="min-w-0 space-y-4">
-              {data ? (
-                <>
-                  <OutlookChart series={data} run={run} horizon={horizon} />
-                  <div className="grid items-start gap-4 lg:grid-cols-2">
-                    <OutlookEvidence
-                      point={selection}
-                      run={run}
-                      horizon={horizon}
-                      search={accuracy.toString()}
-                      detailError={details.result?.error}
-                      retry={details.retry}
-                    />
-                    <PlanningContext
-                      run={run}
-                      horizon={horizon}
-                      externalSearch={external.toString()}
-                    />
+            {data ? (
+              <>
+                <OutlookChart series={data} run={run} horizon={horizon} />
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:col-span-2">
+                  <OutlookEvidence
+                    point={selection}
+                    run={run}
+                    horizon={horizon}
+                    search={accuracy.toString()}
+                    detailError={details.result?.error}
+                    retry={details.retry}
+                  />
+                  <PlanningContext
+                    run={run}
+                    horizon={horizon}
+                    externalSearch={external.toString()}
+                  />
+                </div>
+              </>
+            ) : (
+              <Panel>
+                {overview.result?.data && !commodity ? (
+                  <p className="text-sm text-muted">
+                    Import products and transactions to view weekly demand.
+                  </p>
+                ) : (
+                  <div role="status" aria-label="Loading demand outlook">
+                    <Skeleton className="h-64 w-full" />
                   </div>
-                </>
-              ) : (
-                <Panel>
-                  {overview.result?.data && !commodity ? (
-                    <p className="text-sm text-muted">
-                      Import products and transactions to view weekly demand.
-                    </p>
-                  ) : (
-                    <div role="status" aria-label="Loading demand outlook">
-                      <Skeleton className="h-64 w-full" />
-                    </div>
-                  )}
-                </Panel>
-              )}
-            </div>
+                )}
+              </Panel>
+            )}
           </div>
         </>
       )}
