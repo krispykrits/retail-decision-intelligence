@@ -88,7 +88,7 @@ def overview(
             (row.household_id, row.forecast)
             for row in db.execute(
                 sa.select(c.household_id, c.forecast).where(
-                    c.run_id == evidence.version, c.eligible.is_(True), c.forecast.is_not(None)
+                    c.run_id == evidence.version, c.eligible == sa.true(), c.forecast.is_not(None)
                 )
             )
         )
