@@ -56,6 +56,15 @@ def holidays(
         )
 
 
+@router.get("/external/commodities", summary="List imported commodity names")
+def commodities(request: Request, response: Response) -> list[str]:
+    response.headers["Cache-Control"] = "no-store"
+    commodity = products.c.commodity
+    statement = sa.select(commodity).where(commodity.is_not(None), commodity != "").distinct()
+    with request.app.state.database.connect() as db:
+        return list(db.scalars(statement.order_by(commodity)))
+
+
 @router.get("/external/impact", summary="Compare holiday demand with matched weekdays")
 def comparison(
     request: Request, response: Response, filters: Annotated[ImpactFilters, Query()]

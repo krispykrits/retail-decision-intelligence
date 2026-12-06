@@ -33,11 +33,13 @@ export function TrendChart({
   series,
   ticks,
   format,
+  referenceIndex,
 }: {
   label: string
   series: ChartSeries[]
   ticks: { index: number; label: string }[]
   format: (value: number) => string
+  referenceIndex?: number
 }) {
   const tooltipId = useId()
   const plot = useRef<SVGSVGElement>(null)
@@ -71,7 +73,10 @@ export function TrendChart({
   const grid = yAxis(low, high)
   const floor = grid[0]
   const span = grid[grid.length - 1] - floor
-  const end = points.reduce((index, point) => Math.max(index, point.index), 0)
+  const end = points.reduce(
+    (index, point) => Math.max(index, point.index),
+    ticks.at(-1)?.index ?? 0,
+  )
   const x = (index: number) => (end ? left + (index / end) * (right - left) : (left + right) / 2)
   const y = (value: number) => bottom - ((value - floor) / span) * (bottom - top)
   const firstTick = ticks[0]
@@ -151,6 +156,17 @@ export function TrendChart({
               {tick.label}
             </text>
           ))}
+          {referenceIndex !== undefined && (
+            <line
+              x1={x(referenceIndex)}
+              x2={x(referenceIndex)}
+              y1={top}
+              y2={bottom}
+              strokeDasharray="3 3"
+              className="pointer-events-none stroke-link/50"
+              aria-hidden="true"
+            />
+          )}
           {active !== undefined && (
             <line
               x1={x(active)}
