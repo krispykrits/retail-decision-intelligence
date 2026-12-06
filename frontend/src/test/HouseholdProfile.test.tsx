@@ -150,17 +150,18 @@ beforeEach(() => {
 })
 
 describe('Household Profile & Summary', () => {
-  it('shows imported demographics, signed activity, evidence, and scoped history links', async () => {
+  it('shows imported demographics, signed activity and scoped history links', async () => {
     const user = userEvent.setup()
     show()
     expect(await screen.findByRole('heading', { name: 'Household 0010' })).toBeVisible()
-    const demographics = screen.getByLabelText('Imported household profile')
+    const demographics = screen.getByLabelText('Household profile')
     expect(within(demographics).getByText('45-54')).toBeVisible()
     expect(within(demographics).getAllByText('Unknown')).toHaveLength(6)
     const measured = await screen.findByLabelText('Observed shopping summary')
-    expect(within(measured).getByText('-$1.25')).toBeVisible()
+    const metrics = screen.getByLabelText('Household shopping metrics')
+    expect(within(metrics).getAllByText('-$1.25')).toHaveLength(2)
     expect(within(measured).getByText('-1')).toBeVisible()
-    expect(within(measured).getByText('1.00 baskets / week')).toBeVisible()
+    expect(within(measured).getByText('1.00')).toBeVisible()
     expect(await screen.findByRole('group', { name: 'Monthly household net spend' })).toBeVisible()
     expect(getHouseholdSummary).toHaveBeenLastCalledWith(
       '0010',
@@ -171,13 +172,13 @@ describe('Household Profile & Summary', () => {
       'href',
       '/households/0010/purchases?start=2018-08-01&end=2018-12-31&region=EAST',
     )
+    await user.click(screen.getByText('View monthly breakdown'))
     expect(screen.getByRole('link', { name: 'View records for 2018-08' })).toHaveAttribute(
       'href',
       '/households/0010/purchases?start=2018-08-25&end=2018-08-31&region=EAST',
     )
-    expect(screen.getByLabelText('Measurement evidence')).toHaveTextContent(
-      '1 baskets ÷ 7 days × 7',
-    )
+    await user.click(screen.getByText('About these totals'))
+    expect(screen.getByText(/The totals cover 7 selected calendar days/)).toBeVisible()
     await user.click(screen.getByRole('link', { name: 'Purchase History' }))
     expect(await screen.findByRole('heading', { name: 'Purchase records' })).toBeVisible()
     expect(getPurchaseSummary).toHaveBeenLastCalledWith(
@@ -307,17 +308,12 @@ describe('Household Profile & Summary', () => {
       baskets_per_week: '0',
     })
     show()
-    expect(
-      await screen.findByText(
-        'No purchase records match these filters. Imported profile attributes remain available.',
-      ),
-    ).toBeVisible()
-    expect(
-      within(screen.getByLabelText('Imported household profile')).getByText('45-54'),
-    ).toBeVisible()
+    expect(await screen.findByText('No purchase records match these filters.')).toBeVisible()
+    expect(within(screen.getByLabelText('Household profile')).getByText('45-54')).toBeVisible()
     const activity = screen.getByLabelText('Observed shopping summary')
-    expect(within(activity).getByText('Unavailable')).toBeVisible()
-    expect(within(activity).getByText('0.00 baskets / week')).toBeVisible()
+    const metrics = screen.getByLabelText('Household shopping metrics')
+    expect(within(metrics).getAllByText('—')).toHaveLength(2)
+    expect(within(activity).getByText('0.00')).toBeVisible()
   })
 
   it('offers retry for failed activity requests and rejects mixed source revisions', async () => {
@@ -342,7 +338,7 @@ describe('Household Profile & Summary', () => {
     vi.mocked(getHousehold).mockResolvedValue({ message: 'Household not found. Try another ID.' })
     show()
     expect(await screen.findByRole('alert')).toHaveTextContent('Household not found')
-    expect(screen.queryByLabelText('Imported household profile')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Household profile')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Observed shopping summary')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Change household' })).toBeVisible()
   })
