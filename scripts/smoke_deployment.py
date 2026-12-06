@@ -33,6 +33,7 @@ def check_deployment(base_url: str, *, security: bool = False) -> None:
         "/command-center",
         "/customers",
         "/customers/retention",
+        "/customers/external-factors",
         "/customers/households/001994",
         "/merchandise",
         "/baskets",
@@ -53,6 +54,7 @@ def check_deployment(base_url: str, *, security: bool = False) -> None:
         assert "javascript" in response.headers["Content-Type"]
     analyst_endpoints = (
         f"{API_PREFIX}/external/sources",
+        f"{API_PREFIX}/external/commodities",
         f"{API_PREFIX}/external/holidays",
         f"{API_PREFIX}/external/impact",
         f"{API_PREFIX}/households",

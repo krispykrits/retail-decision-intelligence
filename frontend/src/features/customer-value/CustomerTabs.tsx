@@ -1,11 +1,11 @@
 import { NavLink } from 'react-router-dom'
-import { customerIntelligencePath, retentionPath } from '../../app/workspaces'
+import { customerIntelligencePath, externalFactorsPath, retentionPath } from '../../app/workspaces'
 
 const sections = [
   { label: 'Segmentation & Behavior' },
   { label: 'Customer Value (CLV)', path: customerIntelligencePath },
   { label: 'Retention & Churn', path: retentionPath },
-  { label: 'External Factors' },
+  { label: 'External Factors', path: externalFactorsPath },
   { label: 'Customer Explorer' },
 ]
 
