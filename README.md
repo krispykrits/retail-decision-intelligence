@@ -1,142 +1,125 @@
 # Retail Decision Intelligence
 
-Retail analytics for understanding customer behavior, merchandise performance,
-shopping baskets, and demand. The current foundation provides workspace navigation
-and API/database connectivity.
+Retail analytics for household shopping, spending and retention, and weekly commodity demand. The MVP includes searchable purchase records, additive CSV imports, a KPI dashboard, model evaluation, and holiday analysis.
 
-## Development
-
-Requires Python 3.12, Node.js 24, uv 0.13.6, and Make.
-
-```bash
-make setup
-make local-account
-uv run --project backend python -m retail_api.accounts.admin 'you@example.com'  # optional: promote to Administrator
-make migrate
-make dev-api  # terminal 1
-make dev-web  # terminal 2
-```
-
-Web: http://localhost:5173 · API docs: http://127.0.0.1:8000/api/v1/docs.
-
-Environments: **local** uses the commands above; **development** deploys from
-`main` after CI passes. No staging or production environment is configured.
-
-Rollback: run **Deploy development** from `main` with the previous image reference
-shown in the deployment summary. Migrations are not downgraded; the selected image
-must support the current database schema.
-
-## Checks
-
-```bash
-make check      # contracts, lint, types, tests, build
-make format     # format code
-make contracts  # regenerate API types after API changes
-```
-
-## Household 360
-
-Open **Household 360**, then select **Profile & Summary** to inspect imported
-household attributes and observed shopping activity. Both household views share
-**Change household** and retain the selected household, dates, region, and date
-preset when navigating. Missing demographic values display as **Unknown**.
-
-Authenticated `GET /api/v1/households/{id}/summary` and `/trends` accept the same
-scope as purchase history. Net spend and units retain negative adjustments;
-baskets count distinct matching basket IDs. Recency measures days since the last
-matching recorded transaction through the effective observation end, rather than
-today. Frequency is matching baskets divided by selected calendar days, times
-seven. The observation window is clipped to imported transaction date bounds
-across all households and regions; the August–December preset counts only its
-selected days. These bounds do not guarantee complete source coverage.
-
-Responses include effective windows, denominators, source revisions, and metric
-definitions. Monthly trends include zero-activity months inside the window and
-link to matching purchase records. A basket spanning months counts in each month
-but only once in the whole-window summary. With no matching records, totals are
-zero and recency is unavailable; frequency is unavailable without an observation
-window. All activity is observed, with no inferred demographic claims.
-
-## Customer model training and evaluation
-
-For local training, set the database in the repo-root `.env`:
-
-```dotenv
-RDI_DATABASE_URL=sqlite+pysqlite:///./retail.db
-```
-
-Use the same SQLite file as the app. Run `make migrate` and import the retail
-datasets before training. `make local-account` can set up the database entry
-and signing secret when you need to sign in locally.
-
-```bash
-# Evaluate both models and print held-out metrics.
-uv run --project backend --locked --group ml python -m ml.customer_models.train --dry-run
-
-# Publish evaluations and validated scores.
-uv run --project backend --locked --group ml python -m ml.customer_models.train \
-  --artifact-dir ../rdi-model-artifacts
-
-# Train and save commodity forecasts and backtests to SQL.
-uv run --project backend --locked --group ml python -m ml.demand_forecasts.check \
-  --commodity PRODUCE --region CENTRAL
-```
-
-For Azure SQL, set `RDI_SQL_SERVER=<server>.database.windows.net` and
-`RDI_SQL_DATABASE=<database>` instead. For publication, use
-`--artifact-container-url <private-blob-container-url>` in place of
-`--artifact-dir`.
-
-Use `--model clv` or `--model churn` to train one model. `--as-of YYYY-MM-DD`
-defaults to the latest imported date. Rerun after imports to refresh results.
-For commodity forecasts, import the [OPM holiday calendar](docs/external-calendar.md)
-to include holiday inputs.
-
-View published evidence in the signed-in API docs at
-`/api/v1/customers/models/{model}/evaluation`.
-
-### Runtime hyperparameters
-
-Pass overrides as CLI flags. Each run records the effective values.
-
-| Flag | Default | Controls |
-| --- | --- | --- |
-| `--clv-loss` | `absolute_error` | Loss function. Also accepts `squared_error`. |
-| `--clv-learning-rate` | `0.1` | Boosting step size. |
-| `--clv-max-iter` | `80` | Maximum boosting iterations. |
-| `--clv-max-leaf-nodes` | `12` | Maximum leaves per tree. |
-| `--clv-min-samples-leaf` | `25` | Minimum samples per leaf. |
-| `--clv-l2-regularization` | `4.0` | L2 regularization strength. |
-| `--clv-random-state` | `42` | Estimator seed. |
-| `--churn-max-iter` | `1000` | Solver iteration limit. |
-| `--churn-c` | `1.0` | Inverse regularization strength. |
-| `--churn-tol` | `0.0001` | Solver convergence tolerance. |
-| `--churn-class-weight` | Equal weights | Pass `balanced` to weight classes by inverse frequency. |
-
-Commodity forecast flags select scope. Use `--commodity NAME` or `--all-commodities`.
-Omit `--region` for all regions combined. Use `--as-of YYYY-MM-DD` for a historical
-cutoff. The default is the latest complete week.
-
-## Container
-
-```bash
-docker build -t rdi .
-docker run --rm -p 8000:8000 rdi
-python scripts/smoke_deployment.py http://127.0.0.1:8000
-```
+[Open the Azure development app](https://rdi-dev-f5ea75-app.gentleflower-da498e1e.northcentralus.azurecontainerapps.io) · [API reference](https://rdi-dev-f5ea75-app.gentleflower-da498e1e.northcentralus.azurecontainerapps.io/api/v1/docs) · [Project backlog](https://github.com/krispykrits/retail-decision-intelligence/issues)
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    Browser["Analyst browser"] -->|HTTPS| App
-    Terraform["Terraform"] -.->|provisions| Azure
-    Terraform -->|remote state| State
-    subgraph Azure["Azure: one resource group"]
-        App["Container App: React + FastAPI"] -->|managed identity| SQL["Azure SQL: retail"]
-        App -->|logs| Logs["Log Analytics"]
-        State["Blob Storage: Terraform state"]
+    Analyst["Analyst or Administrator"] -->|HTTPS| Web
+    OPM["Pinned OPM holiday archive"] -->|Calendar refresh| Web
+    Web -->|Verification and reset email| SMTP["SMTP provider"]
+    Training["Operator training CLI"] -->|Reads data and publishes scores and forecasts| SQL
+    Training -->|Versioned customer model artifacts| Blob
+    GitHub["GitHub Actions"] -->|PR checks publish image| Registry["GitHub Container Registry"]
+    Registry -->|Verified image| Web
+    Registry -->|Same image| Worker
+    GitHub -->|Entra OIDC| Terraform["Terraform and SQL migrations"]
+    Terraform -->|Deploys| Web
+    Terraform -->|Deploys| Worker
+    Terraform -->|Migrates| SQL
+    Terraform -->|Remote state| Blob
+    subgraph Azure["Azure development"]
+        Web["Container App · React and FastAPI"]
+        Worker["Container Apps Job · CSV import"]
+        Queue["Storage Queue · import jobs"]
+        Blob["Blob Storage · CSVs, artifacts, and Terraform state"]
+        SQL["Azure SQL · retail data, accounts, imports, and forecasts"]
+        Logs["Log Analytics"]
+
+        Web -->|Managed identity · queries and writes| SQL
+        Web -->|Stages CSVs| Blob
+        Web -->|Enqueues imports| Queue
+        Queue -->|Starts worker| Worker
+        Blob -->|Supplies staged CSVs| Worker
+        Worker -->|Managed identity · loads rows and records results| SQL
+        Web -->|Application logs| Logs
+        Worker -->|Job logs| Logs
     end
 ```
 
-App, logs, and state: North Central US. SQL: West US 3.
+The app and import worker run in North Central US in separate Container Apps environments. They share a managed identity and one storage account. Azure SQL runs in West US 3.
+
+## Run locally
+
+Requires Python 3.12, Node.js 24, uv 0.13.6, and Make.
+
+```bash
+git clone https://github.com/krispykrits/retail-decision-intelligence.git
+cd retail-decision-intelligence
+make setup
+make local-account
+make migrate
+make dev-api  # terminal 1
+make dev-web  # terminal 2
+```
+
+`make local-account` prompts for your email, display name, and password. It creates a verified local Analyst and a gitignored `.env` with the SQLite path and signing secret. Sign in at [localhost:5173](http://localhost:5173). For local uploads, replace the sample email with the one you entered:
+
+```bash
+uv run --project backend --locked python -m retail_api.accounts.admin you@example.com
+```
+
+## MVP demo
+
+1. **Sign in.** On the Azure app, register with an email you control, verify it from the email link, and sign in as an Analyst. Have a project Administrator run the upload portion using their own account. On a clean local database, use the account setup above.
+2. **Check household 10.** Open **Household 360 → Purchase History**. Select the August–December last-seven-days preset and confirm the year. The table joins Households, Transactions, and Products and sorts by household, basket, purchase date, product, department, and commodity. Use **Change household** and search by another imported ID.
+3. **Load and re-upload data.** In **Data Operations**, an Administrator imports the course-provided UTF-8 CSVs for **Households** and **Products** before **Transactions**. Keep the [supplied CSV headers](backend/src/retail_api/imports/csv_source.py). For an additive check, import a small batch of previously unseen rows with valid household and product IDs. Confirm the added count and find the new rows in Purchase History. Re-upload the same batch and confirm zero added rows and the skipped duplicate count. Use the local database for upload experiments if the shared demo is already populated.
+4. **Compare KPIs and predictions.** Filter **Command Center** by date and region to compare net spend, units, and households with the prior period. In **Customer Intelligence**, open **Customer Value (CLV)** and **Retention & Churn** to review predicted net spend or inactivity risk alongside observed shopping activity.
+5. **Review holidays and demand forecasts.** In **Customer Intelligence → External Factors**, inspect the source, observed holiday dates joined to purchases, and matched same-weekday comparisons. In **Demand Forecasts → Demand Outlook**, select a commodity, region, and saved run to compare recorded demand, the 1–4 week forecast, and its seasonal baseline. Use **Forecast Accuracy** to inspect held-out results.
+
+Returns and adjustments remain signed in net spend and units. Product IDs identify SKUs because the source has no product names. Unknown household attributes stay unknown. Weekly forecasts use complete Monday–Sunday weeks derived from purchase dates.
+
+## Prepare model evidence
+
+Import the retail CSVs before training. Load the OPM calendar through **External Factors** as an Administrator or run the refresh command before training commodity forecasts.
+
+```bash
+uv run --project backend --locked python -m retail_api.external.refresh
+uv run --project backend --locked --group ml python -m ml.customer_models.train \
+  --artifact-dir ../rdi-model-artifacts
+uv run --project backend --locked --group ml python -m ml.demand_forecasts.check \
+  --commodity PRODUCE
+```
+
+Use `--dry-run` to evaluate customer models without publishing. For Azure, use `az login` and ODBC Driver 18, set `RDI_SQL_SERVER` and `RDI_SQL_DATABASE` to the app’s database, and replace `--artifact-dir` with `--artifact-container-url <private-blob-container-url>` for customer artifacts. Commodity forecasts and backtests are written to SQL. Use `--region CENTRAL` for a regional run or `--all-commodities` to run all commodities. Rerun after transaction or product imports so evidence matches the current data.
+
+| Evidence | Evaluation |
+| --- | --- |
+| [CLV and churn](ml/customer_models/training.py) | CLV estimates 90-day net spend and is compared with the prior 90 days of spend. Churn estimates 60-day inactivity and is compared with the training churn rate. Both use historical cutoffs with fully observed outcomes and require held-out improvement before publishing predictions. |
+| [Commodity demand](ml/demand_forecasts/backtest.py) | Ridge is selected per horizon when it beats the 52-week seasonal baseline on rolling-origin MAE. Accuracy reports MAE, WAPE, and sMAPE. Estimated ranges use historical errors. Scopes with insufficient history show observed data only. |
+| Holiday context | U.S. federal observances for 2018–2020 are verified against a pinned archive and joined by purchase date. Nearby non-holiday weekdays provide a descriptive comparison. Promotions and seasonality can also affect demand. |
+
+Sources: [OPM federal holiday schedules](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/) and [pinned iCalendar archive](https://raw.githubusercontent.com/leahecole/convert-ics-to-csv/3a9c5c886e120135625d5d33743896621fecea08/holidays.ics).
+
+<details>
+<summary>Runtime training options</summary>
+
+Pass `--model clv` or `--model churn` to train one customer model. Both training commands accept `--as-of YYYY-MM-DD`. The commodity command defaults to the latest complete week.
+
+| Customer model flags | Defaults in the same order |
+| --- | --- |
+| `--clv-loss`, `--clv-learning-rate`, `--clv-max-iter`, `--clv-max-leaf-nodes` | `absolute_error`, `0.1`, `80`, `12` |
+| `--clv-min-samples-leaf`, `--clv-l2-regularization`, `--clv-random-state` | `25`, `4.0`, `42` |
+| `--churn-max-iter`, `--churn-c`, `--churn-tol`, `--churn-class-weight` | `1000`, `1.0`, `0.0001`, equal weights |
+
+</details>
+
+## Verify and deploy
+
+```bash
+make check  # contracts, lint, types, tests, and build
+make smoke  # setup, checks, and local integration
+```
+
+Merge a PR with a passing CI gate to deploy its verified image to Azure development. The [Deploy development workflow](.github/workflows/deploy.yml) applies Terraform and pending migrations, then checks HTTPS and SQL readiness. To redeploy a previously verified digest from the deployment summary:
+
+```bash
+gh workflow run deploy.yml --ref main -f image='<verified-image-reference>'
+```
+
+Rollback keeps the database schema at its current version. Use an image compatible with that schema. Development is the only cloud environment.
+
+**Cost and shutdown.** The web app scales to zero without requests, and the import job runs only when work is queued. Azure SQL requests the eligible serverless free offer and pauses when its monthly allowance is exhausted.
