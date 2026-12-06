@@ -422,9 +422,11 @@ def test_customer_model_api_serves_only_current_validated_scores(signed_in: Test
     from decimal import Decimal
     from uuid import uuid4
 
+    from sqlalchemy.dialects import mssql
+
     from retail_api.customers.definition import HORIZONS, POPULATION, TARGETS
     from retail_api.customers.queries import publish
-    from retail_api.customers.schemas import ModelEvidence, ModelType
+    from retail_api.customers.schemas import Evaluation, ModelEvidence, ModelType
     from retail_api.imports.schema_v1 import dataset_state
 
     client = signed_in
@@ -444,7 +446,29 @@ def test_customer_model_api_serves_only_current_validated_scores(signed_in: Test
         == 200
     )
 
+    assert upload(client, "products", PRODUCTS + PRODUCT).json()["inserted"] == 1
+    purchase = b"00000001,0010,2020-08-15,00000001,100,1,EAST,33,2020\n"
+    assert upload(client, "transactions", TRANSACTIONS + purchase).json()["inserted"] == 1
+
     cutoff = date(2020, 8, 15)
+    evaluation = Evaluation(
+        eligible=True,
+        reason="Validated test fixture",
+        baseline_name="Training prevalence",
+        algorithm="Logistic regression",
+        threshold=0.5,
+        training_first_cutoff=None,
+        training_last_cutoff=None,
+        training_rows=0,
+        training_households=0,
+        training_positive_rows=None,
+        validation_households=0,
+        validation_positive_rows=None,
+        primary_improvement_95_ci=None,
+        candidate=None,
+        baseline=None,
+        folds=[],
+    )
     with client.app.state.database.begin() as db:
         for model in ModelType:
             run = ModelEvidence(
@@ -455,7 +479,8 @@ def test_customer_model_api_serves_only_current_validated_scores(signed_in: Test
                 as_of=cutoff,
                 source_first_date=date(2019, 1, 1),
                 source_last_date=cutoff,
-                transaction_version=0,
+                transaction_version=1,
+                evaluation=evaluation if model is ModelType.CHURN else None,
                 household_version=1,
                 trained_at=datetime.now(UTC),
                 horizon_days=HORIZONS[model],
@@ -485,6 +510,28 @@ def test_customer_model_api_serves_only_current_validated_scores(signed_in: Test
                 "forecast": None,
             }
             publish(db, run, [active, inactive], "file:///test-artifact.joblib")
+
+    scores_queries = []
+
+    def capture_scores(conn, clause, *args):
+        sql = str(clause.compile(dialect=mssql.dialect()))
+        if (
+            "SELECT customer_model_predictions.household_id, customer_model_predictions.forecast"
+            in sql
+        ):
+            scores_queries.append(sql)
+
+    engine = client.app.state.database
+    event.listen(engine, "before_execute", capture_scores)
+    try:
+        engagement = client.get(f"{endpoint}/churn/engagement")
+    finally:
+        event.remove(engine, "before_execute", capture_scores)
+
+    assert engagement.status_code == 200
+    assert engagement.json()["households"][0]["churn_risk"] == 0.8
+    assert len(scores_queries) == 1
+    assert "eligible = 1" in scores_queries[0]
 
     summary = client.get(f"{endpoint}/churn/summary", params={"risk_threshold": 0.75}).json()
     assert summary["high_risk_households"] == summary["inactive_180d"] == 1
