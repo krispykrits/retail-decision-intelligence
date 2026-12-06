@@ -113,6 +113,17 @@
             "title": "Forecast Cutoff",
             "type": "string"
           },
+          "residual": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residual"
+          },
           "week_start": {
             "format": "date",
             "title": "Week Start",
@@ -1403,6 +1414,559 @@
           "count"
         ],
         "title": "ForecastBin",
+        "type": "object"
+      },
+      "ForecastDriverRow": {
+        "properties": {
+          "horizon": {
+            "$ref": "#/components/schemas/ForecastHorizon"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/ForecastInputs"
+          },
+          "model": {
+            "enum": [
+              "ridge",
+              "seasonal_naive"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "horizon",
+          "model",
+          "inputs"
+        ],
+        "title": "ForecastDriverRow",
+        "type": "object"
+      },
+      "ForecastDrivers": {
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/ForecastRunSummary"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastDriverRow"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run",
+          "weeks"
+        ],
+        "title": "ForecastDrivers",
+        "type": "object"
+      },
+      "ForecastHorizon": {
+        "enum": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "title": "ForecastHorizon",
+        "type": "integer"
+      },
+      "ForecastInputs": {
+        "properties": {
+          "holiday_calendar_covered": {
+            "title": "Holiday Calendar Covered",
+            "type": "boolean"
+          },
+          "holidays": {
+            "items": {
+              "$ref": "#/components/schemas/Holiday"
+            },
+            "title": "Holidays",
+            "type": "array"
+          },
+          "last_week_units": {
+            "title": "Last Week Units",
+            "type": "integer"
+          },
+          "seasonal_reference_units": {
+            "title": "Seasonal Reference Units",
+            "type": "integer"
+          },
+          "seasonal_reference_week": {
+            "format": "date",
+            "title": "Seasonal Reference Week",
+            "type": "string"
+          },
+          "trailing_four_week_average": {
+            "title": "Trailing Four Week Average",
+            "type": "number"
+          }
+        },
+        "required": [
+          "last_week_units",
+          "trailing_four_week_average",
+          "seasonal_reference_week",
+          "seasonal_reference_units",
+          "holiday_calendar_covered",
+          "holidays"
+        ],
+        "title": "ForecastInputs",
+        "type": "object"
+      },
+      "ForecastOverview": {
+        "properties": {
+          "commodities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Commodities",
+            "type": "array"
+          },
+          "commodity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commodity"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/PurchaseCoverage"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastRunSummary"
+            },
+            "title": "Runs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "commodities",
+          "regions",
+          "commodity",
+          "region",
+          "coverage",
+          "runs"
+        ],
+        "title": "ForecastOverview",
+        "type": "object"
+      },
+      "ForecastPoint": {
+        "properties": {
+          "average_miss": {
+            "title": "Average Miss",
+            "type": "number"
+          },
+          "baseline_average_miss": {
+            "title": "Baseline Average Miss",
+            "type": "number"
+          },
+          "forecast": {
+            "title": "Forecast",
+            "type": "number"
+          },
+          "horizon": {
+            "$ref": "#/components/schemas/ForecastHorizon"
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/ForecastInputs"
+          },
+          "lower": {
+            "title": "Lower",
+            "type": "number"
+          },
+          "model": {
+            "enum": [
+              "ridge",
+              "seasonal_naive"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "upper": {
+            "title": "Upper",
+            "type": "number"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "horizon",
+          "week_start",
+          "forecast",
+          "model",
+          "average_miss",
+          "baseline_average_miss",
+          "lower",
+          "upper",
+          "inputs"
+        ],
+        "title": "ForecastPoint",
+        "type": "object"
+      },
+      "ForecastProjection": {
+        "properties": {
+          "coverage": {
+            "$ref": "#/components/schemas/PurchaseCoverage"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "coverage"
+        ],
+        "title": "ForecastProjection",
+        "type": "object"
+      },
+      "ForecastRun": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "calendar_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Version"
+          },
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "evaluation": {
+            "$ref": "#/components/schemas/AccuracyEvidence"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "product_version": {
+            "title": "Product Version",
+            "type": "integer"
+          },
+          "projection": {
+            "$ref": "#/components/schemas/ForecastProjection"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "insufficient_history",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "transaction_version": {
+            "title": "Transaction Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "checked_at",
+          "status",
+          "as_of",
+          "commodity",
+          "region",
+          "model_version",
+          "transaction_version",
+          "product_version",
+          "calendar_version",
+          "projection",
+          "evaluation"
+        ],
+        "title": "ForecastRun",
+        "type": "object"
+      },
+      "ForecastRunSummary": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "calendar_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calendar Version"
+          },
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "product_version": {
+            "title": "Product Version",
+            "type": "integer"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "insufficient_history",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "transaction_version": {
+            "title": "Transaction Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "checked_at",
+          "status",
+          "as_of",
+          "commodity",
+          "region",
+          "model_version",
+          "transaction_version",
+          "product_version",
+          "calendar_version"
+        ],
+        "title": "ForecastRunSummary",
+        "type": "object"
+      },
+      "ForecastSeries": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "commodity": {
+            "title": "Commodity",
+            "type": "string"
+          },
+          "forecast": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastWeek"
+            },
+            "title": "Forecast",
+            "type": "array"
+          },
+          "horizon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForecastHorizon"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observed": {
+            "items": {
+              "$ref": "#/components/schemas/ObservedWeek"
+            },
+            "title": "Observed",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForecastRunSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "commodity",
+          "region",
+          "as_of",
+          "horizon",
+          "run",
+          "reason",
+          "observed",
+          "forecast"
+        ],
+        "title": "ForecastSeries",
+        "type": "object"
+      },
+      "ForecastWeek": {
+        "properties": {
+          "average_miss": {
+            "title": "Average Miss",
+            "type": "number"
+          },
+          "baseline_average_miss": {
+            "title": "Baseline Average Miss",
+            "type": "number"
+          },
+          "forecast": {
+            "title": "Forecast",
+            "type": "number"
+          },
+          "horizon": {
+            "$ref": "#/components/schemas/ForecastHorizon"
+          },
+          "lower": {
+            "title": "Lower",
+            "type": "number"
+          },
+          "model": {
+            "enum": [
+              "ridge",
+              "seasonal_naive"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "upper": {
+            "title": "Upper",
+            "type": "number"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "horizon",
+          "week_start",
+          "forecast",
+          "model",
+          "average_miss",
+          "baseline_average_miss",
+          "lower",
+          "upper"
+        ],
+        "title": "ForecastWeek",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -6720,7 +7284,7 @@
     },
     "/api/v1/forecasts/accuracy": {
       "get": {
-        "description": "Filters by commodity and store region. Defaults to the latest completed check. A selected check includes paired actual, candidate and seasonal baseline values for all evaluated horizons. Only checks from the current transaction and product revisions are available.",
+        "description": "Filters by commodity and store region. A selected check includes paired actual, candidate and seasonal baseline values for all evaluated horizons, or the requested horizon. An as_of date selects checks saved for its most recent complete Sunday. Only checks from the current transaction and product revisions are available.",
         "operationId": "accuracy_api_v1_forecasts_accuracy_get",
         "parameters": [
           {
@@ -6775,6 +7339,39 @@
               ],
               "title": "Check Id"
             }
+          },
+          {
+            "in": "query",
+            "name": "horizon",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ForecastHorizon"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Horizon"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
           }
         ],
         "responses": {
@@ -6816,10 +7413,352 @@
                 }
               }
             },
-            "description": "Forecast accuracy temporarily unavailable"
+            "description": "Forecast data temporarily unavailable"
           }
         },
         "summary": "Read purchase history and saved accuracy checks",
+        "tags": [
+          "Forecast Studio"
+        ]
+      }
+    },
+    "/api/v1/forecasts/drivers": {
+      "get": {
+        "operationId": "forecast_drivers_api_v1_forecasts_drivers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "commodity",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "title": "Commodity",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastDrivers"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forecast data temporarily unavailable"
+          }
+        },
+        "summary": "Read the observed demand and calendar inputs for a saved forecast",
+        "tags": [
+          "Forecast Studio"
+        ]
+      }
+    },
+    "/api/v1/forecasts/overview": {
+      "get": {
+        "operationId": "forecast_overview_api_v1_forecasts_overview_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "commodity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Commodity"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 7,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forecast data temporarily unavailable"
+          }
+        },
+        "summary": "List available purchase history and saved runs for a scope",
+        "tags": [
+          "Forecast Studio"
+        ]
+      }
+    },
+    "/api/v1/forecasts/runs/{id}": {
+      "get": {
+        "operationId": "forecast_run_api_v1_forecasts_runs__id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastRun"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forecast data temporarily unavailable"
+          }
+        },
+        "summary": "Read a saved forecast and its rolling evaluation",
+        "tags": [
+          "Forecast Studio"
+        ]
+      }
+    },
+    "/api/v1/forecasts/series": {
+      "get": {
+        "description": "Returns the newest cutoff for the commodity and region unless as_of is supplied. An as_of date matches the saved run for its most recent Sunday. An optional horizon selects one of the saved one- through four-week forecasts.",
+        "operationId": "forecast_series_api_v1_forecasts_series_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "commodity",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "title": "Commodity",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 7,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region"
+            }
+          },
+          {
+            "in": "query",
+            "name": "horizon",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ForecastHorizon"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Horizon"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastSeries"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign in required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forecast data temporarily unavailable"
+          }
+        },
+        "summary": "Read separately labeled actual and forecast weeks",
         "tags": [
           "Forecast Studio"
         ]
